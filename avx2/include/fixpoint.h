@@ -73,7 +73,7 @@ static inline void sq64(uint64_t r[2], const uint64_t a) {
 #ifndef __SIZEOF_INT128__
     uint64_t al = a & ((1ULL << 32) - 1), ah = a >> 32;
     r[0] = a * a;
-    r[1] = ah * al * 2;
+    r[1] = ah * al * 2 + ((al * al) >> 32);
     r[1] >>= 32;
     r[1] += ah * ah;
 #else
@@ -99,11 +99,7 @@ static inline void mulacc48(uint64_t r[2], const uint64_t b, const uint64_t a) {
 
 // (a0 + a1*2^32)^2 = a0^2 + 2^33*a0*a1 + 2^64*a1^2
 static inline void sq48(uint64_t r[2], const uint64_t a) {
-    uint64_t al = a & ((1ULL << 32) - 1), ah = a >> 32;
-    r[0] = a * a;
-    r[1] = al * ah << 1;
-    r[1] >>= 32;
-    r[1] += ah * ah;
+    sq64(r, a);
 
     r[1] <<= 16;
     r[1] ^= r[0] >> 48;

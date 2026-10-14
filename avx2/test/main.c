@@ -57,9 +57,9 @@ int sign_verify_test(void) {
     uint8_t sig[CRYPTO_BYTES] = {0};
     uint8_t msg[SEEDBYTES] = {0};
     randombytes(msg, SEEDBYTES);
-    crypto_sign_signature(sig, &siglen, msg, SEEDBYTES, sk);
+    crypto_sign_signature(sig, &siglen, msg, SEEDBYTES, NULL, 0, sk);
 
-    if (crypto_sign_verify(sig, siglen, msg, SEEDBYTES, pk)) {
+    if (crypto_sign_verify(sig, siglen, msg, SEEDBYTES, NULL, 0, pk)) {
         return 1;
     }
 
@@ -83,16 +83,16 @@ int extended_test(void) {
     uint8_t msg2[SEEDBYTES] = {0};
 
     randombytes(msg1, SEEDBYTES);
-    crypto_sign_signature(sig1, &siglen1, msg1, SEEDBYTES, sk1);
+    crypto_sign_signature(sig1, &siglen1, msg1, SEEDBYTES, NULL, 0, sk1);
 
-    if (!crypto_sign_verify(sig1, siglen1, msg1, SEEDBYTES, pk2)) {
+    if (!crypto_sign_verify(sig1, siglen1, msg1, SEEDBYTES, NULL, 0, pk2)) {
         printf("False positive: key missmatch\n");
         return 1; // exptect a failure due to sk - pk missmatch
     }
 
     randombytes(msg2, SEEDBYTES);
 
-    if (!crypto_sign_verify(sig1, siglen1, msg2, SEEDBYTES, pk1)) {
+    if (!crypto_sign_verify(sig1, siglen1, msg2, SEEDBYTES, NULL, 0, pk1)) {
         printf("False positive: msg missmatch\n");
         return 1; // exptect a failure due to sig - msg missmatch
     }
@@ -109,7 +109,7 @@ int extended_test(void) {
     memcpy(sig2, sig1, siglen1);
     sig2[r_index] ^= r_bit; // flip a random bit
     
-    if (!crypto_sign_verify(sig2, siglen1, msg1, SEEDBYTES, pk1)) {
+    if (!crypto_sign_verify(sig2, siglen1, msg1, SEEDBYTES, NULL, 0, pk1)) {
         printf(" False positive: sig tampering: index = %u, bit = %u\n", r_index, r_bit);
         return 1; // exptect a failure due to tampered signature
     }

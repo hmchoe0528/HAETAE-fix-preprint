@@ -10,7 +10,7 @@ add_library(${KAT_SIGN_LIB_NAME2} SHARED ${kat_srcs})
 target_include_directories(${KAT_SIGN_LIB_NAME2} PUBLIC ../include)
 target_compile_definitions(${KAT_SIGN_LIB_NAME2} PUBLIC HAETAE_MODE=2)
 
-add_executable(${KAT_SIGN_LIB_NAME2}-main PQCgenKAT_sign.c)
+add_executable(${KAT_SIGN_LIB_NAME2}-main PQCgenKAT_sign.c rng.c)
 target_link_libraries(${KAT_SIGN_LIB_NAME2}-main ${KAT_SIGN_LIB_NAME2} ${LIB_NAME2_TEST} OpenSSL::Crypto)
 
 # Rank-3 SIGN
@@ -19,7 +19,7 @@ add_library(${KAT_SIGN_LIB_NAME3} SHARED ${kat_srcs})
 target_include_directories(${KAT_SIGN_LIB_NAME3} PUBLIC ../include)
 target_compile_definitions(${KAT_SIGN_LIB_NAME3} PUBLIC HAETAE_MODE=3)
 
-add_executable(${KAT_SIGN_LIB_NAME3}-main PQCgenKAT_sign.c)
+add_executable(${KAT_SIGN_LIB_NAME3}-main PQCgenKAT_sign.c rng.c)
 target_link_libraries(${KAT_SIGN_LIB_NAME3}-main ${KAT_SIGN_LIB_NAME3} ${LIB_NAME3_TEST} OpenSSL::Crypto)
 
 # Rank-5 SIGN
@@ -28,5 +28,5 @@ add_library(${KAT_SIGN_LIB_NAME5} SHARED ${kat_srcs})
 target_include_directories(${KAT_SIGN_LIB_NAME5} PUBLIC ../include)
 target_compile_definitions(${KAT_SIGN_LIB_NAME5} PUBLIC HAETAE_MODE=5)
 
-add_executable(${KAT_SIGN_LIB_NAME5}-main PQCgenKAT_sign.c)
+add_executable(${KAT_SIGN_LIB_NAME5}-main PQCgenKAT_sign.c rng.c)
 target_link_libraries(${KAT_SIGN_LIB_NAME5}-main ${KAT_SIGN_LIB_NAME5} ${LIB_NAME5_TEST} OpenSSL::Crypto)

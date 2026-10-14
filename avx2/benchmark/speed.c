@@ -163,7 +163,7 @@ int main() {
     srt = clock();
     for (i = 0; i < NTESTS; i++) {
         t[i] = cpucycles();
-        crypto_sign_signature(sig, &siglen, sig, SEEDBYTES, sk);
+        crypto_sign_signature(sig, &siglen, sig, SEEDBYTES, NULL, 0, sk);
     }
     ed = clock();
     print_results("crypto_sign_signature: ", t, NTESTS);
@@ -175,7 +175,7 @@ int main() {
     srt = clock();
     size_t cnt = 0;
     while ((double)(clock() - srt) / CLOCKS_PER_SEC < 10) {
-        crypto_sign_signature(sig, &siglen, sig, SEEDBYTES, sk);
+        crypto_sign_signature(sig, &siglen, sig, SEEDBYTES, NULL, 0, sk);
         cnt += 1;
     }
     ed = clock();
@@ -185,11 +185,11 @@ int main() {
 
 
 
-    crypto_sign_signature(sig, &siglen, msg, SEEDBYTES, sk);
+    crypto_sign_signature(sig, &siglen, msg, SEEDBYTES, NULL, 0, sk);
     srt = clock();
     for (i = 0; i < NTESTS; i++) {
         t[i] = cpucycles();
-        crypto_sign_verify(sig, siglen, msg, SEEDBYTES, pk);
+        crypto_sign_verify(sig, siglen, msg, SEEDBYTES, NULL, 0, pk);
     }
     ed = clock();
     print_results("crypto_sign_verify: ", t, NTESTS);

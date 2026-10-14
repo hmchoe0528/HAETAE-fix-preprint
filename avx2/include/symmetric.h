@@ -13,12 +13,21 @@ typedef keccak_state xof256_state;
 void haetae_shake256_absorb_twice(keccak_state *state, const uint8_t *in1,
                                 size_t in1len, const uint8_t *in2, size_t in2len);
 
+#define haetae_shake256_absorb_thrice                                          \
+    HAETAE_NAMESPACE(haetae_shake256_absorb_thrice)
+void haetae_shake256_absorb_thrice(keccak_state *state, const uint8_t *in1,
+                                   size_t in1len, const uint8_t *in2,
+                                   size_t in2len, const uint8_t *in3,
+                                   size_t in3len);
+
 #define XOF256_BLOCKBYTES SHAKE256_RATE
 
 #define xof256_absorbe_once(STATE, IN, IN_LEN)                                  \
     shake256_absorb_once(STATE, IN, IN_LEN)
 #define xof256_absorbe_twice(STATE, IN, IN_LEN, IN2, IN2_LEN)                   \
     haetae_shake256_absorb_twice(STATE, IN, IN_LEN, IN2, IN2_LEN) 
+#define xof256_absorbe_thrice(STATE, IN, IN_LEN, IN2, IN2_LEN, IN3, IN3_LEN)  \
+    haetae_shake256_absorb_thrice(STATE, IN, IN_LEN, IN2, IN2_LEN, IN3, IN3_LEN)
 #define xof256_squeeze(OUT, OUT_LEN, STATE)                                     \
     shake256_squeeze(OUT, OUT_LEN, STATE)
 #define xof256_squeezeblocks(OUT, OUTBLOCKS, STATE)                             \

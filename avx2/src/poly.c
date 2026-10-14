@@ -624,6 +624,13 @@ void poly_decomposed_unpack(poly *a, const uint8_t *buf) {
 
 void poly_pack_highbits(uint8_t *buf, const poly *a) {
     unsigned int i;
+#if D == 1
+    for (i = 0; i < N; i++)
+        buf[i] = (uint8_t)a->coeffs[i];
+    for (i = N; i < POLY_HIGHBITS_PACKEDBYTES; i++)
+        buf[i] = 0;
+    return;
+#endif
     for (i = 0; i < N / 8; i++) {
         buf[9 * i + 0] = a->coeffs[8 * i + 0] & 0xff;
 

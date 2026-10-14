@@ -36,3 +36,14 @@ void haetae_shake256_absorb_twice(keccak_state *state, const uint8_t *in1,
     shake256_absorb(state, in2, in2len);
     shake256_finalize(state);
 }
+
+void haetae_shake256_absorb_thrice(keccak_state *state, const uint8_t *in1,
+                                   size_t in1len, const uint8_t *in2,
+                                   size_t in2len, const uint8_t *in3,
+                                   size_t in3len) {
+    shake256_init(state);
+    shake256_absorb(state, in1, in1len);
+    shake256_absorb(state, in2, in2len);
+    shake256_absorb(state, in3, in3len);
+    shake256_finalize(state);
+}

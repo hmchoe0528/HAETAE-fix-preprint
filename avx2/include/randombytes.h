@@ -1,5 +1,7 @@
-#ifndef RANDOMBYTES_H
-#define RANDOMBYTES_H
+// SPDX-License-Identifier: MIT
+
+#ifndef HAETAE_RANDOMBYTES_H
+#define HAETAE_RANDOMBYTES_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -11,18 +13,18 @@
 #define RNG_FAIL_SYSCALL -4
 
 typedef struct {
-    unsigned char buffer[16];
-    int buffer_pos;
-    unsigned long length_remaining;
-    unsigned char key[32];
-    unsigned char ctr[16];
+  unsigned char buffer[16];
+  int buffer_pos;
+  unsigned long length_remaining;
+  unsigned char key[32];
+  unsigned char ctr[16];
 } AES_XOF_struct;
 
 typedef struct {
-    unsigned char Key[32];
-    unsigned char V[16];
-    int reseed_counter;
-    int init;
+  unsigned char Key[32];
+  unsigned char V[16];
+  int reseed_counter;
+  int init;
 } AES256_CTR_DRBG_struct;
 
 void AES256_CTR_DRBG_Update(unsigned char *provided_data, unsigned char *Key,
@@ -34,4 +36,4 @@ void randombytes_init(unsigned char *entropy_input,
 
 int randombytes(uint8_t *out, size_t outlen);
 
-#endif
+#endif /* !HAETAE_RANDOMBYTES_H */

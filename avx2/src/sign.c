@@ -25,7 +25,8 @@
  * Returns 0 (success)
  **************************************************/
 
-int crypto_sign_keypair(uint8_t *pk, uint8_t *sk) {
+int crypto_sign_keypair_internal(uint8_t *pk, uint8_t *sk,
+                                 const uint8_t seed[SEEDBYTES]) {
     uint8_t seedbuf[2 * SEEDBYTES + CRHBYTES] = {0};
     uint16_t counter = 0;
     const uint8_t *rhoprime, *sigma, *key;
@@ -39,7 +40,7 @@ int crypto_sign_keypair(uint8_t *pk, uint8_t *sk) {
     xof256_state state;
 
     // Get entropy \rho
-    randombytes(seedbuf, SEEDBYTES);
+    memcpy(seedbuf, seed, SEEDBYTES);
 
     // Sample seeds with entropy \rho
     xof256_absorbe_once(&state, seedbuf, SEEDBYTES);
@@ -115,6 +116,12 @@ reject:
     return 0;
 }
 
+int crypto_sign_keypair(uint8_t *pk, uint8_t *sk) {
+    uint8_t seed[SEEDBYTES];
+    randombytes(seed, SEEDBYTES);
+    return crypto_sign_keypair_internal(pk, sk, seed);
+}
+
 /*************************************************
  * Name:        crypto_sign_signature
  *
@@ -129,8 +136,11 @@ reject:
  *
  * Returns 0 (success)
  **************************************************/
-int crypto_sign_signature(uint8_t *sig, size_t *siglen, const uint8_t *m,
-                          size_t mlen, const uint8_t *sk) {
+int crypto_sign_signature_internal(uint8_t *sig, size_t *siglen,
+                                   const uint8_t *m, size_t mlen,
+                                   const uint8_t *pre, size_t prelen,
+                                   const uint8_t rnd[SEEDBYTES],
+                                   const uint8_t *sk) {
 
     uint8_t buf[POLYVECK_HIGHBITS_PACKEDBYTES + POLYC_PACKEDBYTES] = {0};
     uint8_t seedbuf[CRHBYTES] = {0}, key[SEEDBYTES] = {0};
@@ -156,9 +166,11 @@ int crypto_sign_signature(uint8_t *sig, size_t *siglen, const uint8_t *m,
     // Unpack secret key
     unpack_sk(A1, &s1, &s2, key, sk);
 
-    xof256_absorbe_twice(&state, sk, CRYPTO_PUBLICKEYBYTES, m, mlen);
+    xof256_absorbe_thrice(&state, sk, CRYPTO_PUBLICKEYBYTES, pre, prelen, m,
+                          mlen);
     xof256_squeeze(mu, CRHBYTES, &state);
-    xof256_absorbe_twice(&state, key, SEEDBYTES, mu, CRHBYTES);
+    xof256_absorbe_thrice(&state, key, SEEDBYTES, rnd, SEEDBYTES, mu,
+                          CRHBYTES);
     xof256_squeeze(seedbuf, CRHBYTES, &state);
 
     polyvecm_ntt(&s1);
@@ -282,15 +294,33 @@ reject:
  *
  * Returns 0 (success)
  **************************************************/
+int crypto_sign_signature(uint8_t *sig, size_t *siglen, const uint8_t *m,
+                          size_t mlen, const uint8_t *ctx, size_t ctxlen,
+                          const uint8_t *sk) {
+    uint8_t pre[256];
+    uint8_t rnd[SEEDBYTES];
+
+    if (ctxlen > 255)
+        return -1;
+    pre[0] = (uint8_t)ctxlen;
+    if (ctxlen)
+        memcpy(pre + 1, ctx, ctxlen);
+    randombytes(rnd, SEEDBYTES);
+    return crypto_sign_signature_internal(sig, siglen, m, mlen, pre,
+                                          1 + ctxlen, rnd, sk);
+}
+
 int crypto_sign_sign(uint8_t *sm, size_t *smlen, const uint8_t *m, size_t mlen,
-                     const uint8_t *sk) {
+                     const uint8_t *ctx, size_t ctxlen, const uint8_t *sk) {
     size_t i;
+    int ret;
 
     for (i = 0; i < mlen; ++i)
         sm[CRYPTO_BYTES + mlen - 1 - i] = m[mlen - 1 - i];
-    crypto_sign_signature(sm, smlen, sm + CRYPTO_BYTES, mlen, sk);
+    ret = crypto_sign_signature(sm, smlen, sm + CRYPTO_BYTES, mlen, ctx,
+                                ctxlen, sk);
     *smlen += mlen;
-    return 0;
+    return ret;
 }
 
 /*************************************************
@@ -306,8 +336,10 @@ int crypto_sign_sign(uint8_t *sm, size_t *smlen, const uint8_t *m, size_t mlen,
  *
  * Returns 0 if signature could be verified correctly and -1 otherwise
  **************************************************/
-int crypto_sign_verify(const uint8_t *sig, size_t siglen, const uint8_t *m,
-                       size_t mlen, const uint8_t *pk) {
+int crypto_sign_verify_internal(const uint8_t *sig, size_t siglen,
+                                const uint8_t *m, size_t mlen,
+                                const uint8_t *pre, size_t prelen,
+                                const uint8_t *pk) {
     unsigned int i;
     uint8_t buf[POLYVECK_HIGHBITS_PACKEDBYTES + POLYC_PACKEDBYTES] = {0};
     uint8_t rhoprime[SEEDBYTES] = {0}, mu[SEEDBYTES];
@@ -398,7 +430,8 @@ int crypto_sign_verify(const uint8_t *sig, size_t siglen, const uint8_t *m,
     polyveck_pack_highbits(buf, &w);
     poly_pack_lsb(buf + POLYVECK_HIGHBITS_PACKEDBYTES, &wprime);
 
-    xof256_absorbe_twice(&state, pk, CRYPTO_PUBLICKEYBYTES, m, mlen);
+    xof256_absorbe_thrice(&state, pk, CRYPTO_PUBLICKEYBYTES, pre, prelen, m,
+                          mlen);
     xof256_squeeze(mu, SEEDBYTES, &state);
 
     // c_seed = H(HighBits(A * y mod 2q), LSB(round(y0) * j), M)
@@ -426,15 +459,30 @@ int crypto_sign_verify(const uint8_t *sig, size_t siglen, const uint8_t *m,
  *
  * Returns 0 if signed message could be verified correctly and -1 otherwise
  **************************************************/
+int crypto_sign_verify(const uint8_t *sig, size_t siglen, const uint8_t *m,
+                       size_t mlen, const uint8_t *ctx, size_t ctxlen,
+                       const uint8_t *pk) {
+    uint8_t pre[256];
+
+    if (ctxlen > 255)
+        return -1;
+    pre[0] = (uint8_t)ctxlen;
+    if (ctxlen)
+        memcpy(pre + 1, ctx, ctxlen);
+    return crypto_sign_verify_internal(sig, siglen, m, mlen, pre, 1 + ctxlen,
+                                       pk);
+}
+
 int crypto_sign_open(uint8_t *m, size_t *mlen, const uint8_t *sm, size_t smlen,
-                     const uint8_t *pk) {
+                     const uint8_t *ctx, size_t ctxlen, const uint8_t *pk) {
     size_t i;
 
     if (smlen < CRYPTO_BYTES)
         goto badsig;
 
     *mlen = smlen - CRYPTO_BYTES;
-    if (crypto_sign_verify(sm, CRYPTO_BYTES, sm + CRYPTO_BYTES, *mlen, pk))
+    if (crypto_sign_verify(sm, CRYPTO_BYTES, sm + CRYPTO_BYTES, *mlen, ctx,
+                           ctxlen, pk))
         goto badsig;
     else {
         /* All good, copy msg, return 0 */
