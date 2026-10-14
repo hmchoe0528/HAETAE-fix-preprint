@@ -1,0 +1,74 @@
+# per-sample cost of the samplers
+# command: tools/perf/bench_sampler.sh
+# Thu Oct  8 09:28:14 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64; baseline f8cc3d1; core 2
+== gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, -O3
+ orig
+  sample_gauss_sigma76 78.3, SHAKE256 output (17 bytes) 148.9 cycles per sample
+  CDT (16 bits, 64 entries) 34.6 cycles per sample
+ current
+  sample_gauss_sigma76 336.7, SHAKE256 output (26 bytes) 222.6 cycles per sample
+  CDT (83 bits, 166 entries), mismatches against the library: 0
+    library                  301.9 cycles per sample
+    A: 128-bit               385.6 cycles per sample
+    B: 64-bit borrow         321.4 cycles per sample
+    C: 128-bit + tail count  308.2 cycles per sample
+    D: 64-bit + tail count   296.2 cycles per sample
+== gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, -O3 -march=native
+ orig
+  sample_gauss_sigma76 76.0, SHAKE256 output (17 bytes) 108.9 cycles per sample
+  CDT (16 bits, 64 entries) 18.9 cycles per sample
+ current
+  sample_gauss_sigma76 188.2, SHAKE256 output (26 bytes) 168.2 cycles per sample
+  CDT (83 bits, 166 entries), mismatches against the library: 0
+    library                  81.8 cycles per sample
+    A: 128-bit               387.7 cycles per sample
+    B: 64-bit borrow         93.4 cycles per sample
+    C: 128-bit + tail count  213.4 cycles per sample
+    D: 64-bit + tail count   81.6 cycles per sample
+== Ubuntu clang version 21.1.8 (6ubuntu1), -O3
+ orig
+  sample_gauss_sigma76 77.4, SHAKE256 output (17 bytes) 146.4 cycles per sample
+  CDT (16 bits, 64 entries) 56.5 cycles per sample
+ current
+  sample_gauss_sigma76 328.6, SHAKE256 output (26 bytes) 218.9 cycles per sample
+  CDT (83 bits, 166 entries), mismatches against the library: 0
+    library                  245.4 cycles per sample
+    A: 128-bit               281.5 cycles per sample
+    B: 64-bit borrow         338.1 cycles per sample
+    C: 128-bit + tail count  237.2 cycles per sample
+    D: 64-bit + tail count   244.9 cycles per sample
+== Ubuntu clang version 21.1.8 (6ubuntu1), -O3 -march=native
+ orig
+  sample_gauss_sigma76 72.5, SHAKE256 output (17 bytes) 100.3 cycles per sample
+  CDT (16 bits, 64 entries) 19.8 cycles per sample
+ current
+  sample_gauss_sigma76 130.0, SHAKE256 output (26 bytes) 153.2 cycles per sample
+  CDT (83 bits, 166 entries), mismatches against the library: 0
+    library                  72.8 cycles per sample
+    A: 128-bit               291.7 cycles per sample
+    B: 64-bit borrow         81.6 cycles per sample
+    C: 128-bit + tail count  182.4 cycles per sample
+    D: 64-bit + tail count   72.8 cycles per sample
+== avx2, gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, -O3 -fomit-frame-pointer -mavx2 -maes -march=native
+ orig
+  sample_gauss_N_4x 119784 cycles per call (117.0 per output sample); CDT step 6729 per call, 24.2 per vector of 4, 6.1 per sample (278 vectors)
+ current
+  sample_gauss_N_4x 202940 cycles per call (198.2 per output sample); CDT step 54092 per call, 194.6 per vector of 4, 48.6 per sample (278 vectors)
+== avx2, gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, -O3 -fomit-frame-pointer -mavx2 -maes -march=haswell
+ orig
+  sample_gauss_N_4x 118212 cycles per call (115.4 per output sample); CDT step 6729 per call, 24.2 per vector of 4, 6.1 per sample (278 vectors)
+ current
+  sample_gauss_N_4x 202121 cycles per call (197.4 per output sample); CDT step 53531 per call, 192.6 per vector of 4, 48.1 per sample (278 vectors)
+== avx2, Ubuntu clang version 21.1.8 (6ubuntu1), -O3 -fomit-frame-pointer -mavx2 -maes -march=native
+ orig
+  sample_gauss_N_4x 100898 cycles per call (98.5 per output sample); CDT step 7448 per call, 26.8 per vector of 4, 6.7 per sample (278 vectors)
+ current
+  sample_gauss_N_4x 205518 cycles per call (200.7 per output sample); CDT step 52774 per call, 189.8 per vector of 4, 47.5 per sample (278 vectors)
+== avx2, Ubuntu clang version 21.1.8 (6ubuntu1), -O3 -fomit-frame-pointer -mavx2 -maes -march=haswell
+ orig
+  sample_gauss_N_4x 101357 cycles per call (99.0 per output sample); CDT step 7364 per call, 26.5 per vector of 4, 6.6 per sample (278 vectors)
+ current
+  sample_gauss_N_4x 207447 cycles per call (202.6 per output sample); CDT step 52988 per call, 190.6 per vector of 4, 47.7 per sample (278 vectors)
+saved: results/artifact-20261008-081926-69cb739/05-sampler.txt

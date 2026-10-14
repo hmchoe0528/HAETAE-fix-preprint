@@ -1,0 +1,74 @@
+# benchmark settings (Turbo Boost off, SMT off, performance governor)
+# command: tools/perf/bench.sh setup
+no_turbo=1 smt=off governor=performance (core 2)
+# environment
+# command: environment
+date: Thu Oct  8 08:19:27 AM UTC 2026
+commit: 69cb73973472a8d06cbe1b8cefe3bc863879a92a (0 modified tracked files)
+baselines: ref v1.1.2 and avx2 2024-07-04 = commit 229ef76; behavior of v1.1.2 = f8cc3d1; v1.2.0 ref = baselines/haetae-1.2.0-ref
+kernel: Linux 7.0.0-30-generic x86_64
+os: Ubuntu 26.04.1 LTS
+gcc: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+clang: Ubuntu clang version 21.1.8 (6ubuntu1)
+valgrind: valgrind-3.26.0
+perf: perf version 7.0.14
+openssl: OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+benchmark core: 2
+-- lscpu
+   Architecture:                            x86_64
+   CPU(s):                                  12
+   Model name:                              12th Gen Intel(R) Core(TM) i7-1265U
+   Thread(s) per core:                      1
+   Core(s) per socket:                      10
+   Socket(s):                               1
+   CPU(s) scaling MHz:                      64%
+   CPU max MHz:                             1800.0000
+   CPU min MHz:                             400.0000
+   Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adju
+# frequency of the benchmark core under load
+# command: tools/perf/sysinfo.sh
+# Thu Oct  8 08:19:27 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U; kernel 7.0.0-30-generic; core 2
+== settings
+/sys/devices/system/cpu/intel_pstate/status: active 
+/sys/devices/system/cpu/intel_pstate/no_turbo: 1 
+/sys/devices/system/cpu/intel_pstate/max_perf_pct: 100 
+/sys/devices/system/cpu/intel_pstate/min_perf_pct: 9 
+/sys/devices/system/cpu/smt/control: off 
+/sys/devices/system/cpu/cpu2/cpufreq/scaling_governor: performance 
+/sys/devices/system/cpu/cpu2/cpufreq/energy_performance_preference: performance 
+/sys/devices/system/cpu/cpu2/cpufreq/scaling_min_freq: 400000 
+/sys/devices/system/cpu/cpu2/cpufreq/scaling_max_freq: 1800000 
+/sys/devices/system/cpu/cpu2/cpufreq/cpuinfo_min_freq: 400000 
+/sys/devices/system/cpu/cpu2/cpufreq/cpuinfo_max_freq: 1800000 
+/sys/devices/system/cpu/cpu2/cpufreq/base_frequency: 1800000 
+power profile: balanced
+== power supply
+AC: type=Mains online=1 
+BAT0: type=Battery status=Full capacity=100 
+ucsi-source-psy-USBC000:001: type=USB online=0 status=Not charging 
+ucsi-source-psy-USBC000:002: type=USB online=1 status=Charging 
+== thermal
+/sys/devices/system/cpu/cpu2/thermal_throttle/core_throttle_count: 0 
+/sys/devices/system/cpu/cpu2/thermal_throttle/package_throttle_count: 50 
+AMBF: 26 C
+INT3400 Thermal: 20 C
+x86_pkg_temp: 29 C
+TMEM: 26 C
+CHRG: 29 C
+TSKN: 27 C
+MXVR: 29 C
+BATT: 21 C
+TCPU: 31 C
+TCPU_PCI: 31 C
+iwlwifi_1: 24 C
+== frequency under load (busy loop on core 2)
+scaling_cur_freq: 1800000 kHz
+perf: 1798 MHz effective (5396993627 cycles in 3 s)
+CPU	Busy%	Bzy_MHz	TSC_MHz	CoreTmp	PkgWatt
+-	99.77	1800	2688	28	4.32
+2	99.77	1800	2688	28	4.32
+CPU	Busy%	Bzy_MHz	TSC_MHz	CoreTmp	PkgWatt
+-	99.77	1800	2688	30	4.42
+2	99.77	1800	2688	30	4.42
+saved: results/artifact-20261008-081926-69cb739/00-frequency.txt

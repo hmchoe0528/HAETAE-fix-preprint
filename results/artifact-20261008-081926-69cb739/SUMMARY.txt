@@ -1,0 +1,66 @@
+ok     benchmark settings (Turbo Boost off, SMT off, performance governor) (tools/perf/bench.sh)
+ok     environment (environment)
+ok     frequency of the benchmark core under load (tools/perf/sysinfo.sh)
+ok     known-answer tests (tools/kat/check_kat.sh)
+ok     ref == avx2 on this CPU (tools/tests/equal_ref_avx2.sh)
+ok     keys and signatures against the public v1.2.0 (tools/tests/diff_v120.sh)
+ok     scalar CDT lookup: branches and valgrind (tools/tests/ct_cdt.sh)
+FAIL   valgrind with undefined inputs (the clang -Os report in minmax is code of v1.1.2) (tools/tests/ct_sampler.sh)
+ok     timing, ref (-O3): v1.1.2, v1.2.0, current (tools/perf/bench.sh)
+ok     timing, ref (-O3 -march=native): v1.1.2, v1.2.0, current (tools/perf/bench.sh)
+ok     timing, avx2: release of 2024-07-04, current (tools/perf/bench.sh)
+ok     timing, avx2: release of 2024-07-04 with the interface of v1.1.2 (tools/perf/bench.sh)
+ok     key generation, ref: v1.1.2, current (tools/perf/bench.sh)
+ok     key generation, avx2: release of 2024-07-04, current (tools/perf/bench.sh)
+ok     per-sample cost of the samplers (tools/perf/bench_sampler.sh)
+
+Tables (10^3 cycles, medians; columns HAETAE-120 / -180 / -260).
+== results/artifact-20261008-081926-69cb739/04-timing-ref.txt
+   flags: ref '-O3 ', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native'; core 2
+   cycles x 10^3, median mean; 1000 keys, 10000 signatures
+   ref  keygen | f8cc3d1              705    1199    1127 | haetae-1.2.0-ref     752    1248    1072 | HEAD                 756    1181    1116
+                 ratio HEAD / f8cc3d1             1.07    0.98    0.99
+                 ratio HEAD / haetae-1.2.0-ref    1.00    0.95    1.04
+   ref  sign   | f8cc3d1             2183    3262    4101 | haetae-1.2.0-ref    5015    7445    9251 | HEAD                4380    6643    7873
+                 ratio HEAD / f8cc3d1             2.01    2.04    1.92
+                 ratio HEAD / haetae-1.2.0-ref    0.87    0.89    0.85
+   ref  verify | f8cc3d1              166     288     354 | haetae-1.2.0-ref     166     288     354 | HEAD                 170     287     352
+                 ratio HEAD / f8cc3d1             1.02    1.00    0.99
+                 ratio HEAD / haetae-1.2.0-ref    1.02    1.00    0.99
+== results/artifact-20261008-081926-69cb739/04-timing-ref-native.txt
+   flags: ref '-O3 -march=native ', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native'; core 2
+   cycles x 10^3, median mean; 1000 keys, 10000 signatures
+   ref  keygen | f8cc3d1              782    1175    1058 | haetae-1.2.0-ref     736    1179    1007 | HEAD                 702    1101     966
+                 ratio HEAD / f8cc3d1             0.90    0.94    0.91
+                 ratio HEAD / haetae-1.2.0-ref    0.95    0.93    0.96
+   ref  sign   | f8cc3d1             1857    2750    3435 | haetae-1.2.0-ref    4663    6920    8581 | HEAD                2907    4356    5394
+                 ratio HEAD / f8cc3d1             1.57    1.58    1.57
+                 ratio HEAD / haetae-1.2.0-ref    0.62    0.63    0.63
+   ref  verify | f8cc3d1              148     247     301 | haetae-1.2.0-ref     148     248     303 | HEAD                 146     253     304
+                 ratio HEAD / f8cc3d1             0.99    1.02    1.01
+                 ratio HEAD / haetae-1.2.0-ref    0.99    1.02    1.00
+== results/artifact-20261008-081926-69cb739/04-timing-avx2.txt
+   flags: ref '-O3', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native '; core 2
+   cycles x 10^3, median mean; 1000 keys, 10000 signatures
+   avx2 keygen | 229ef76              349     531     558 | HEAD                 351     536     564
+                 ratio HEAD / 229ef76             1.00    1.01    1.01
+   avx2 sign   | 229ef76             1148    1454    1796 | HEAD                1815    2312    2829
+                 ratio HEAD / 229ef76             1.58    1.59    1.58
+   avx2 verify | 229ef76               96     147     176 | HEAD                  93     145     176
+                 ratio HEAD / 229ef76             0.97    0.98    1.00
+== results/artifact-20261008-081926-69cb739/04-timing-avx2-aligned.txt
+   flags: ref '-O3', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native '; core 2
+   cycles x 10^3, median mean; 1000 keys, 10000 signatures
+   avx2 keygen | f8cc3d1              371     533     554
+   avx2 sign   | f8cc3d1             1144    1429    1794
+   avx2 verify | f8cc3d1               93     144     176
+== results/artifact-20261008-081926-69cb739/04-keygen-ref.txt
+   flags: ref '-O3 -DKGEN=20000 -DKEYS=1 -DSIGS=1', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native'; core 2
+   cycles x 10^3, median mean; 20000 keys, 1 signatures
+   ref  keygen | f8cc3d1              754    1254    1075 | HEAD                 754    1242    1057
+                 ratio HEAD / f8cc3d1             1.00    0.99    0.98
+== results/artifact-20261008-081926-69cb739/04-keygen-avx2.txt
+   flags: ref '-O3', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native -DKGEN=20000 -DKEYS=1 -DSIGS=1'; core 2
+   cycles x 10^3, median mean; 20000 keys, 1 signatures
+   avx2 keygen | 229ef76              350     531     556 | HEAD                 350     531     562
+                 ratio HEAD / 229ef76             1.00    1.00    1.01

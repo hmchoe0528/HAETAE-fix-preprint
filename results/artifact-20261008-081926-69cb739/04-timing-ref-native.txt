@@ -1,0 +1,25 @@
+# Thu Oct  8 09:04:30 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64
+# compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+# no_turbo=1 smt=off governor=performance
+# base_frequency=1800000 kHz, scaling_max_freq=1800000 kHz, perf_event_paranoid=1
+# flags: ref '-O3 -march=native ', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native'; core 2
+f8cc3d1            f8cc3d1 ref  mode2  keygen 732683 1026949  sign 1862098 2711430  verify 147762 147912  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 147010/148648)
+f8cc3d1            f8cc3d1 ref  mode2  keygen 831212 1073615  sign 1852217 2681509  verify 147927 148048  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 147143/148820)
+f8cc3d1            f8cc3d1 ref  mode3  keygen 1177606 1617458  sign 2754140 3495750  verify 247491 247526  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 245776/248929)
+f8cc3d1            f8cc3d1 ref  mode3  keygen 1172987 1556161  sign 2745375 3479068  verify 247448 247475  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 245748/248930)
+f8cc3d1            f8cc3d1 ref  mode5  keygen 1112331 1391532  sign 3437107 5007829  verify 302019 301763  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 299185/303963)
+f8cc3d1            f8cc3d1 ref  mode5  keygen 1002740 1343610  sign 3433131 4993615  verify 300697 301309  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 298904/303645)
+haetae-1.2.0-ref   dir     ref  mode2  keygen 739598 1073703  sign 4660134 6959480  verify 147950 148021  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 147138/148809)
+haetae-1.2.0-ref   dir     ref  mode2  keygen 731727 1017182  sign 4665750 6969248  verify 147861 147940  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 147041/148723)
+haetae-1.2.0-ref   dir     ref  mode3  keygen 1184784 1624445  sign 6901567 8575786  verify 248100 248086  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 246377/249558)
+haetae-1.2.0-ref   dir     ref  mode3  keygen 1173855 1512989  sign 6939350 8717778  verify 248233 248204  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 246508/249657)
+haetae-1.2.0-ref   dir     ref  mode5  keygen 1004661 1327089  sign 8583288 12718364  verify 303283 303245  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 300943/305304)
+haetae-1.2.0-ref   dir     ref  mode5  keygen 1008600 1350960  sign 8579471 12688541  verify 303296 303282  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 301001/305311)
+HEAD               69cb739 ref  mode2  keygen 700531 973122  sign 2906779 4282139  verify 145659 145795  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 144969/146504)
+HEAD               69cb739 ref  mode2  keygen 703418 970309  sign 2907410 4319906  verify 145926 146022  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 145116/146749)
+HEAD               69cb739 ref  mode3  keygen 1182084 1628258  sign 4355287 5407872  verify 252555 252553  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 251014/253989)
+HEAD               69cb739 ref  mode3  keygen 1019033 1545567  sign 4356768 5453138  verify 253029 253003  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 251407/254481)
+HEAD               69cb739 ref  mode5  keygen 968261 1286810  sign 5391442 7865210  verify 304472 304505  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 302408/306433)
+HEAD               69cb739 ref  mode5  keygen 964629 1291076  sign 5395723 7828611  verify 304167 304188  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 301996/306124)

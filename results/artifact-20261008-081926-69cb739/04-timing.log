@@ -1,0 +1,138 @@
+# timing, ref (-O3): v1.1.2, v1.2.0, current
+# command: tools/perf/bench.sh f8cc3d1 baselines/haetae-1.2.0-ref HEAD
+# Thu Oct  8 08:50:19 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64
+# compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+# no_turbo=1 smt=off governor=performance
+# base_frequency=1800000 kHz, scaling_max_freq=1800000 kHz, perf_event_paranoid=1
+# flags: ref '-O3 ', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native'; core 2
+f8cc3d1            f8cc3d1 ref  mode2  keygen 656491 1000660  sign 2180026 3224914  verify 165704 165741  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 164089/167333)
+f8cc3d1            f8cc3d1 ref  mode2  keygen 753721 1060882  sign 2185113 3185485  verify 165584 165656  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 164037/167191)
+f8cc3d1            f8cc3d1 ref  mode3  keygen 1148539 1682142  sign 3264014 4077128  verify 287936 288132  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 284792/291200)
+f8cc3d1            f8cc3d1 ref  mode3  keygen 1249956 1664184  sign 3260844 4087868  verify 288280 288509  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 285206/291578)
+f8cc3d1            f8cc3d1 ref  mode5  keygen 1184499 1470099  sign 4110970 6058617  verify 353490 353673  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 349292/357686)
+f8cc3d1            f8cc3d1 ref  mode5  keygen 1069744 1406965  sign 4091206 5964922  verify 354818 355079  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 350620/359222)
+haetae-1.2.0-ref   dir     ref  mode2  keygen 749044 1060042  sign 5018284 7429761  verify 165486 165509  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 163932/167086)
+haetae-1.2.0-ref   dir     ref  mode2  keygen 755021 1058697  sign 5011624 7426108  verify 166100 166077  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 164523/167597)
+haetae-1.2.0-ref   dir     ref  mode3  keygen 1250705 1693724  sign 7426199 9248532  verify 287556 287873  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 284580/290904)
+haetae-1.2.0-ref   dir     ref  mode3  keygen 1244502 1631195  sign 7463798 9361057  verify 287801 288156  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 284886/291224)
+haetae-1.2.0-ref   dir     ref  mode5  keygen 1073030 1431094  sign 9228089 13554077  verify 354323 354739  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 349896/359350)
+haetae-1.2.0-ref   dir     ref  mode5  keygen 1071464 1435409  sign 9274500 13775903  verify 354380 354739  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 350114/359147)
+HEAD               69cb739 ref  mode2  keygen 756314 1074161  sign 4430270 6484877  verify 169400 169403  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 167758/171060)
+HEAD               69cb739 ref  mode2  keygen 754762 1083397  sign 4330670 6434508  verify 169668 169662  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 168029/171291)
+HEAD               69cb739 ref  mode3  keygen 1236808 1666234  sign 6687142 8400096  verify 287384 287924  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 284988/290317)
+HEAD               69cb739 ref  mode3  keygen 1125080 1712790  sign 6599276 8363453  verify 287542 288035  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 285001/290587)
+HEAD               69cb739 ref  mode5  keygen 1161961 1443200  sign 7859833 11433272  verify 351243 351652  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 348052/354852)
+HEAD               69cb739 ref  mode5  keygen 1069708 1449790  sign 7885954 11501491  verify 353437 353741  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 350074/357056)
+saved: results/artifact-20261008-081926-69cb739/04-timing-ref.txt
+# timing, ref (-O3 -march=native): v1.1.2, v1.2.0, current
+# command: tools/perf/bench.sh f8cc3d1 baselines/haetae-1.2.0-ref HEAD
+# Thu Oct  8 09:04:30 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64
+# compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+# no_turbo=1 smt=off governor=performance
+# base_frequency=1800000 kHz, scaling_max_freq=1800000 kHz, perf_event_paranoid=1
+# flags: ref '-O3 -march=native ', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native'; core 2
+f8cc3d1            f8cc3d1 ref  mode2  keygen 732683 1026949  sign 1862098 2711430  verify 147762 147912  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 147010/148648)
+f8cc3d1            f8cc3d1 ref  mode2  keygen 831212 1073615  sign 1852217 2681509  verify 147927 148048  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 147143/148820)
+f8cc3d1            f8cc3d1 ref  mode3  keygen 1177606 1617458  sign 2754140 3495750  verify 247491 247526  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 245776/248929)
+f8cc3d1            f8cc3d1 ref  mode3  keygen 1172987 1556161  sign 2745375 3479068  verify 247448 247475  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 245748/248930)
+f8cc3d1            f8cc3d1 ref  mode5  keygen 1112331 1391532  sign 3437107 5007829  verify 302019 301763  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 299185/303963)
+f8cc3d1            f8cc3d1 ref  mode5  keygen 1002740 1343610  sign 3433131 4993615  verify 300697 301309  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 298904/303645)
+haetae-1.2.0-ref   dir     ref  mode2  keygen 739598 1073703  sign 4660134 6959480  verify 147950 148021  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 147138/148809)
+haetae-1.2.0-ref   dir     ref  mode2  keygen 731727 1017182  sign 4665750 6969248  verify 147861 147940  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 147041/148723)
+haetae-1.2.0-ref   dir     ref  mode3  keygen 1184784 1624445  sign 6901567 8575786  verify 248100 248086  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 246377/249558)
+haetae-1.2.0-ref   dir     ref  mode3  keygen 1173855 1512989  sign 6939350 8717778  verify 248233 248204  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 246508/249657)
+haetae-1.2.0-ref   dir     ref  mode5  keygen 1004661 1327089  sign 8583288 12718364  verify 303283 303245  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 300943/305304)
+haetae-1.2.0-ref   dir     ref  mode5  keygen 1008600 1350960  sign 8579471 12688541  verify 303296 303282  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 301001/305311)
+HEAD               69cb739 ref  mode2  keygen 700531 973122  sign 2906779 4282139  verify 145659 145795  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 144969/146504)
+HEAD               69cb739 ref  mode2  keygen 703418 970309  sign 2907410 4319906  verify 145926 146022  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 145116/146749)
+HEAD               69cb739 ref  mode3  keygen 1182084 1628258  sign 4355287 5407872  verify 252555 252553  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 251014/253989)
+HEAD               69cb739 ref  mode3  keygen 1019033 1545567  sign 4356768 5453138  verify 253029 253003  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 251407/254481)
+HEAD               69cb739 ref  mode5  keygen 968261 1286810  sign 5391442 7865210  verify 304472 304505  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 302408/306433)
+HEAD               69cb739 ref  mode5  keygen 964629 1291076  sign 5395723 7828611  verify 304167 304188  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 301996/306124)
+saved: results/artifact-20261008-081926-69cb739/04-timing-ref-native.txt
+# timing, avx2: release of 2024-07-04, current
+# command: tools/perf/bench.sh 229ef76 HEAD
+# Thu Oct  8 09:16:17 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64
+# compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+# no_turbo=1 smt=off governor=performance
+# base_frequency=1800000 kHz, scaling_max_freq=1800000 kHz, perf_event_paranoid=1
+# flags: ref '-O3', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native '; core 2
+229ef76            229ef76 avx2 mode2  keygen 349155 471903  sign 1142289 1680887  verify 95634 95771  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 95229/96184)
+229ef76            229ef76 avx2 mode2  keygen 349832 494708  sign 1154188 1684659  verify 95709 95826  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 95250/96248)
+229ef76            229ef76 avx2 mode3  keygen 530527 726244  sign 1453860 1790504  verify 147129 147305  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 146612/147761)
+229ef76            229ef76 avx2 mode3  keygen 530834 711387  sign 1453444 1785927  verify 147044 147207  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 146555/147638)
+229ef76            229ef76 avx2 mode5  keygen 559453 764893  sign 1796400 2654517  verify 176407 176746  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175695/177602)
+229ef76            229ef76 avx2 mode5  keygen 556333 763825  sign 1795489 2592823  verify 176372 176700  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175654/177513)
+HEAD               69cb739 avx2 mode2  keygen 350604 480665  sign 1813179 2681974  verify 93026 93129  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 92725/93375)
+HEAD               69cb739 avx2 mode2  keygen 351353 484176  sign 1816118 2716983  verify 93069 93180  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 92768/93428)
+HEAD               69cb739 avx2 mode3  keygen 532190 707660  sign 2312317 2885924  verify 144434 144607  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 143716/145325)
+HEAD               69cb739 avx2 mode3  keygen 539045 745186  sign 2310980 2889000  verify 144598 144767  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 143915/145441)
+HEAD               69cb739 avx2 mode5  keygen 560832 788050  sign 2828169 4147845  verify 176445 176743  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175645/177639)
+HEAD               69cb739 avx2 mode5  keygen 567236 767237  sign 2829802 4194709  verify 176475 176782  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175681/177663)
+saved: results/artifact-20261008-081926-69cb739/04-timing-avx2.txt
+# timing, avx2: release of 2024-07-04 with the interface of v1.1.2
+# command: tools/perf/bench.sh f8cc3d1
+# Thu Oct  8 09:20:31 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64
+# compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+# no_turbo=1 smt=off governor=performance
+# base_frequency=1800000 kHz, scaling_max_freq=1800000 kHz, perf_event_paranoid=1
+# flags: ref '-O3', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native '; core 2
+f8cc3d1            f8cc3d1 avx2 mode2  keygen 391479 506585  sign 1144043 1699935  verify 93098 93194  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 92811/93434)
+f8cc3d1            f8cc3d1 avx2 mode2  keygen 351311 475160  sign 1143244 1680020  verify 93030 93127  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 92725/93378)
+f8cc3d1            f8cc3d1 avx2 mode3  keygen 532471 745939  sign 1429465 1782264  verify 144396 144605  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 143703/145340)
+f8cc3d1            f8cc3d1 avx2 mode3  keygen 534498 727442  sign 1427998 1780533  verify 144494 144650  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 143777/145353)
+f8cc3d1            f8cc3d1 avx2 mode5  keygen 553483 765357  sign 1793640 2594452  verify 176223 176433  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175670/176943)
+f8cc3d1            f8cc3d1 avx2 mode5  keygen 555182 743238  sign 1794749 2629395  verify 176245 176429  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175719/176894)
+saved: results/artifact-20261008-081926-69cb739/04-timing-avx2-aligned.txt
+# key generation, ref: v1.1.2, current
+# command: tools/perf/bench.sh f8cc3d1 HEAD
+# Thu Oct  8 09:22:17 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64
+# compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+# no_turbo=1 smt=off governor=performance
+# base_frequency=1800000 kHz, scaling_max_freq=1800000 kHz, perf_event_paranoid=1
+# flags: ref '-O3 -DKGEN=20000 -DKEYS=1 -DSIGS=1', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native'; core 2
+f8cc3d1            f8cc3d1 ref  mode2  keygen 754402 1052601  sign 676101 676101  verify 170004 170004  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 170004/170004)
+f8cc3d1            f8cc3d1 ref  mode2  keygen 753657 1047801  sign 2194220 2194220  verify 181706 181706  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 181706/181706)
+f8cc3d1            f8cc3d1 ref  mode3  keygen 1251126 1700387  sign 4079798 4079798  verify 294318 294318  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 294318/294318)
+f8cc3d1            f8cc3d1 ref  mode3  keygen 1257356 1721130  sign 4859042 4859042  verify 305008 305008  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 305008/305008)
+f8cc3d1            f8cc3d1 ref  mode5  keygen 1078513 1443497  sign 2225833 2225833  verify 353747 353747  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 353747/353747)
+f8cc3d1            f8cc3d1 ref  mode5  keygen 1072351 1431958  sign 2193744 2193744  verify 352462 352462  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 352462/352462)
+HEAD               69cb739 ref  mode2  keygen 753455 1052492  sign 3434166 3434166  verify 177812 177812  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 177812/177812)
+HEAD               69cb739 ref  mode2  keygen 754416 1062965  sign 1267449 1267449  verify 176001 176001  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 176001/176001)
+HEAD               69cb739 ref  mode3  keygen 1242702 1707502  sign 3537012 3537012  verify 295368 295368  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 295368/295368)
+HEAD               69cb739 ref  mode3  keygen 1240479 1684783  sign 1948204 1948204  verify 290325 290325  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 290325/290325)
+HEAD               69cb739 ref  mode5  keygen 1057367 1416945  sign 10190361 10190361  verify 354702 354702  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 354702/354702)
+HEAD               69cb739 ref  mode5  keygen 1056043 1412640  sign 2376324 2376324  verify 358374 358374  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 358374/358374)
+saved: results/artifact-20261008-081926-69cb739/04-keygen-ref.txt
+# key generation, avx2: release of 2024-07-04, current
+# command: tools/perf/bench.sh 229ef76 HEAD
+# Thu Oct  8 09:25:43 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64
+# compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+# no_turbo=1 smt=off governor=performance
+# base_frequency=1800000 kHz, scaling_max_freq=1800000 kHz, perf_event_paranoid=1
+# flags: ref '-O3', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native -DKGEN=20000 -DKEYS=1 -DSIGS=1'; core 2
+229ef76            229ef76 avx2 mode2  keygen 350444 481647  sign 916780 916780  verify 103001 103001  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 103001/103001)
+229ef76            229ef76 avx2 mode2  keygen 349353 485259  sign 2540854 2540854  verify 101295 101295  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 101295/101295)
+229ef76            229ef76 avx2 mode3  keygen 530992 723218  sign 5210309 5210309  verify 153957 153957  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 153957/153957)
+229ef76            229ef76 avx2 mode3  keygen 531227 724253  sign 496384 496384  verify 156235 156235  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 156235/156235)
+229ef76            229ef76 avx2 mode5  keygen 556990 758929  sign 1014286 1014286  verify 182983 182983  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 182983/182983)
+229ef76            229ef76 avx2 mode5  keygen 555903 761419  sign 2244790 2244790  verify 183844 183844  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 183844/183844)
+HEAD               69cb739 avx2 mode2  keygen 349884 481403  sign 3193354 3193354  verify 99813 99813  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 99813/99813)
+HEAD               69cb739 avx2 mode2  keygen 350086 483169  sign 1873382 1873382  verify 101562 101562  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 101562/101562)
+HEAD               69cb739 avx2 mode3  keygen 530625 721002  sign 7858660 7858660  verify 152822 152822  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 152822/152822)
+HEAD               69cb739 avx2 mode3  keygen 531071 720630  sign 4570359 4570359  verify 152646 152646  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 152646/152646)
+HEAD               69cb739 avx2 mode5  keygen 563494 774621  sign 1545604 1545604  verify 184840 184840  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 184840/184840)
+HEAD               69cb739 avx2 mode5  keygen 560784 778880  sign 4881881 4881881  verify 184309 184309  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 184309/184309)
+saved: results/artifact-20261008-081926-69cb739/04-keygen-avx2.txt

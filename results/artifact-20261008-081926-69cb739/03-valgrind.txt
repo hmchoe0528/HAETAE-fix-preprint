@@ -1,0 +1,32 @@
+# Thu Oct  8 08:46:40 AM UTC 2026; commit 69cb739; valgrind valgrind-3.26.0
+ref scalar gcc -O2: no secret-dependent branch or index
+ref scalar gcc -O3: no secret-dependent branch or index
+ref scalar gcc -Os: no secret-dependent branch or index
+ref scalar gcc -O3 -march=native: no secret-dependent branch or index
+avx2 scalar gcc -O2 -march=haswell: no secret-dependent branch or index
+avx2 vector sampler gcc -O2 -march=haswell: no secret-dependent branch or index
+avx2 scaling gcc -O2 -march=haswell: no secret-dependent branch or index
+avx2 scalar gcc -O3 -march=haswell: no secret-dependent branch or index
+avx2 vector sampler gcc -O3 -march=haswell: no secret-dependent branch or index
+avx2 scaling gcc -O3 -march=haswell: no secret-dependent branch or index
+avx2 scalar gcc -O3 -march=native: no secret-dependent branch or index
+avx2 vector sampler gcc -O3 -march=native: no secret-dependent branch or index
+avx2 scaling gcc -O3 -march=native: no secret-dependent branch or index
+ref scalar clang -O2: no secret-dependent branch or index
+ref scalar clang -O3: no secret-dependent branch or index
+ref scalar clang -Os: REPORTED
+==52150== Conditional jump or move depends on uninitialised value(s)
+==52150==    at 0x4004CF2: minmax (polyvec.c:465)
+==52150==    by 0x4004CF2: cryptolab_haetae_mode2_polyvecmk_sk_singular_value (polyvec.c:551)
+==52150==    by 0x400690D: main (ct_sampler.c:68)
+==52150== 
+ref scalar clang -O3 -march=native: no secret-dependent branch or index
+avx2 scalar clang -O2 -march=haswell: no secret-dependent branch or index
+avx2 vector sampler clang -O2 -march=haswell: no secret-dependent branch or index
+avx2 scaling clang -O2 -march=haswell: no secret-dependent branch or index
+avx2 scalar clang -O3 -march=haswell: no secret-dependent branch or index
+avx2 vector sampler clang -O3 -march=haswell: no secret-dependent branch or index
+avx2 scaling clang -O3 -march=haswell: no secret-dependent branch or index
+avx2 scalar clang -O3 -march=native: no secret-dependent branch or index
+avx2 vector sampler clang -O3 -march=native: no secret-dependent branch or index
+avx2 scaling clang -O3 -march=native: no secret-dependent branch or index

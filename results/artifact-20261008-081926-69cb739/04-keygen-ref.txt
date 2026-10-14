@@ -1,0 +1,19 @@
+# Thu Oct  8 09:22:17 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64
+# compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+# no_turbo=1 smt=off governor=performance
+# base_frequency=1800000 kHz, scaling_max_freq=1800000 kHz, perf_event_paranoid=1
+# flags: ref '-O3 -DKGEN=20000 -DKEYS=1 -DSIGS=1', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native'; core 2
+f8cc3d1            f8cc3d1 ref  mode2  keygen 754402 1052601  sign 676101 676101  verify 170004 170004  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 170004/170004)
+f8cc3d1            f8cc3d1 ref  mode2  keygen 753657 1047801  sign 2194220 2194220  verify 181706 181706  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 181706/181706)
+f8cc3d1            f8cc3d1 ref  mode3  keygen 1251126 1700387  sign 4079798 4079798  verify 294318 294318  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 294318/294318)
+f8cc3d1            f8cc3d1 ref  mode3  keygen 1257356 1721130  sign 4859042 4859042  verify 305008 305008  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 305008/305008)
+f8cc3d1            f8cc3d1 ref  mode5  keygen 1078513 1443497  sign 2225833 2225833  verify 353747 353747  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 353747/353747)
+f8cc3d1            f8cc3d1 ref  mode5  keygen 1072351 1431958  sign 2193744 2193744  verify 352462 352462  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 352462/352462)
+HEAD               69cb739 ref  mode2  keygen 753455 1052492  sign 3434166 3434166  verify 177812 177812  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 177812/177812)
+HEAD               69cb739 ref  mode2  keygen 754416 1062965  sign 1267449 1267449  verify 176001 176001  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 176001/176001)
+HEAD               69cb739 ref  mode3  keygen 1242702 1707502  sign 3537012 3537012  verify 295368 295368  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 295368/295368)
+HEAD               69cb739 ref  mode3  keygen 1240479 1684783  sign 1948204 1948204  verify 290325 290325  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 290325/290325)
+HEAD               69cb739 ref  mode5  keygen 1057367 1416945  sign 10190361 10190361  verify 354702 354702  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 354702/354702)
+HEAD               69cb739 ref  mode5  keygen 1056043 1412640  sign 2376324 2376324  verify 358374 358374  cycles (median mean; 20000 keys, 1 signatures; verify q1/q3 358374/358374)

@@ -1,0 +1,13 @@
+# Thu Oct  8 09:20:31 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64
+# compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+# no_turbo=1 smt=off governor=performance
+# base_frequency=1800000 kHz, scaling_max_freq=1800000 kHz, perf_event_paranoid=1
+# flags: ref '-O3', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native '; core 2
+f8cc3d1            f8cc3d1 avx2 mode2  keygen 391479 506585  sign 1144043 1699935  verify 93098 93194  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 92811/93434)
+f8cc3d1            f8cc3d1 avx2 mode2  keygen 351311 475160  sign 1143244 1680020  verify 93030 93127  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 92725/93378)
+f8cc3d1            f8cc3d1 avx2 mode3  keygen 532471 745939  sign 1429465 1782264  verify 144396 144605  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 143703/145340)
+f8cc3d1            f8cc3d1 avx2 mode3  keygen 534498 727442  sign 1427998 1780533  verify 144494 144650  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 143777/145353)
+f8cc3d1            f8cc3d1 avx2 mode5  keygen 553483 765357  sign 1793640 2594452  verify 176223 176433  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175670/176943)
+f8cc3d1            f8cc3d1 avx2 mode5  keygen 555182 743238  sign 1794749 2629395  verify 176245 176429  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175719/176894)

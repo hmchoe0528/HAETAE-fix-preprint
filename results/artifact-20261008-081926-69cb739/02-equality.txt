@@ -1,0 +1,10 @@
+# ref == avx2 on this CPU
+# command: tools/tests/equal_ref_avx2.sh
+mode2: hyperball samples ref == avx2 (1000 seeds)
+mode3: hyperball samples ref == avx2 (1000 seeds)
+mode5: hyperball samples ref == avx2 (1000 seeds)
+# keys and signatures against the public v1.2.0
+# command: tools/tests/diff_v120.sh baselines/haetae-1.2.0-ref
+mode2: 0 of 200000 keys differ; 0 of 100000 signatures under equal keys differ
+mode3: 360 of 200000 keys differ; 0 of 99850 signatures under equal keys differ
+mode5: 1006 of 200000 keys differ; 0 of 99650 signatures under equal keys differ

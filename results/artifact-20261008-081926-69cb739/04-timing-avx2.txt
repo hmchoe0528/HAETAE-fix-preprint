@@ -1,0 +1,19 @@
+# Thu Oct  8 09:16:17 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64
+# compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+# no_turbo=1 smt=off governor=performance
+# base_frequency=1800000 kHz, scaling_max_freq=1800000 kHz, perf_event_paranoid=1
+# flags: ref '-O3', avx2 '-O3 -fomit-frame-pointer -mavx2 -maes -march=native '; core 2
+229ef76            229ef76 avx2 mode2  keygen 349155 471903  sign 1142289 1680887  verify 95634 95771  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 95229/96184)
+229ef76            229ef76 avx2 mode2  keygen 349832 494708  sign 1154188 1684659  verify 95709 95826  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 95250/96248)
+229ef76            229ef76 avx2 mode3  keygen 530527 726244  sign 1453860 1790504  verify 147129 147305  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 146612/147761)
+229ef76            229ef76 avx2 mode3  keygen 530834 711387  sign 1453444 1785927  verify 147044 147207  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 146555/147638)
+229ef76            229ef76 avx2 mode5  keygen 559453 764893  sign 1796400 2654517  verify 176407 176746  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175695/177602)
+229ef76            229ef76 avx2 mode5  keygen 556333 763825  sign 1795489 2592823  verify 176372 176700  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175654/177513)
+HEAD               69cb739 avx2 mode2  keygen 350604 480665  sign 1813179 2681974  verify 93026 93129  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 92725/93375)
+HEAD               69cb739 avx2 mode2  keygen 351353 484176  sign 1816118 2716983  verify 93069 93180  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 92768/93428)
+HEAD               69cb739 avx2 mode3  keygen 532190 707660  sign 2312317 2885924  verify 144434 144607  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 143716/145325)
+HEAD               69cb739 avx2 mode3  keygen 539045 745186  sign 2310980 2889000  verify 144598 144767  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 143915/145441)
+HEAD               69cb739 avx2 mode5  keygen 560832 788050  sign 2828169 4147845  verify 176445 176743  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175645/177639)
+HEAD               69cb739 avx2 mode5  keygen 567236 767237  sign 2829802 4194709  verify 176475 176782  cycles (median mean; 1000 keys, 10000 signatures; verify q1/q3 175681/177663)

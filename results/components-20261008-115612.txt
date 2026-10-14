@@ -1,0 +1,34 @@
+# Thu Oct  8 11:56:12 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64; compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0; core 2
+# ref: -O3; avx2: -O3 -fomit-frame-pointer -mavx2 -maes -march=native
+v1.1.2     ref  mode2  raw: sign 3230302 hyperball 2489019 gaussian 2296379 randomness 1442204 | hyperball samples 6.053, CDT lookups 9542, one CDT lookup alone 34.3, one trial of the base sampler alone 78.4
+v1.1.2     ref  mode2  split: randomness 1442204 cdt 327217 sampler_rest 526957 scalar_sampling 0 scaling 192640 rest 741283 total 3230302 cycles (means per signature; 10000 signatures)
+v1.2.0     ref  mode2  raw: sign 7500095 hyperball 6757119 gaussian 6564579 randomness 2163646 | hyperball samples 6.080, CDT lookups 9587, one CDT lookup alone 377.6, one trial of the base sampler alone 459.3
+v1.2.0     ref  mode2  split: randomness 2163646 cdt 3619501 sampler_rest 781431 scalar_sampling 0 scaling 192541 rest 742976 total 7500095 cycles (means per signature; 10000 signatures)
+current    ref  mode2  raw: sign 6510269 hyperball 5729943 gaussian 5527170 randomness 2182572 | hyperball samples 6.141, CDT lookups 9684, one CDT lookup alone 243.2, one trial of the base sampler alone 336.4
+current    ref  mode2  split: randomness 2182572 cdt 2355635 sampler_rest 988963 scalar_sampling 0 scaling 202773 rest 780326 total 6510269 cycles (means per signature; 10000 signatures)
+2024-07-04 avx2 mode2  raw: sign 1686410 hyperball 1463683 gaussian 1417763 randomness of the vector sampler 696901 | hyperball samples 5.991, CDT steps 11.99, one CDT step alone 6755
+2024-07-04 avx2 mode2  split: randomness 696901 cdt 80972 sampler_rest 639890 scalar_sampling 0 scaling 45919 rest 222728 total 1686410 cycles (means per signature; 10000 signatures)
+current    avx2 mode2  raw: sign 2720476 hyperball 2509423 gaussian 2440694 randomness of the vector sampler 1078231 | hyperball samples 6.022, CDT steps 12.05, one CDT step alone 53217
+current    avx2 mode2  split: randomness 1078231 cdt 641228 sampler_rest 721234 scalar_sampling 0 scaling 68729 rest 211053 total 2720476 cycles (means per signature; 10000 signatures)
+v1.1.2     ref  mode3  raw: sign 4111052 hyperball 3049784 gaussian 2819681 randomness 1776948 | hyperball samples 4.987, CDT lookups 11786, one CDT lookup alone 34.3, one trial of the base sampler alone 78.4
+v1.1.2     ref  mode3  split: randomness 1776948 cdt 403794 sampler_rest 638939 scalar_sampling 0 scaling 230103 rest 1061268 total 4111052 cycles (means per signature; 10000 signatures)
+v1.2.0     ref  mode3  raw: sign 9407721 hyperball 8341948 gaussian 8106420 randomness 2680465 | hyperball samples 5.025, CDT lookups 11881, one CDT lookup alone 377.6, one trial of the base sampler alone 457.9
+v1.2.0     ref  mode3  split: randomness 2680465 cdt 4485689 sampler_rest 940266 scalar_sampling 0 scaling 235528 rest 1065774 total 9407721 cycles (means per signature; 10000 signatures)
+current    ref  mode3  raw: sign 8110898 hyperball 7050590 gaussian 6813332 randomness 2695779 | hyperball samples 5.049, CDT lookups 11937, one CDT lookup alone 243.6, one trial of the base sampler alone 335.5
+current    ref  mode3  split: randomness 2695779 cdt 2907847 sampler_rest 1209707 scalar_sampling 0 scaling 237258 rest 1060307 total 8110898 cycles (means per signature; 10000 signatures)
+2024-07-04 avx2 mode3  raw: sign 1784611 hyperball 1487714 gaussian 1435436 randomness of the vector sampler 578468 | hyperball samples 4.974, CDT steps 9.95, one CDT step alone 6725
+2024-07-04 avx2 mode3  split: randomness 578468 cdt 66925 sampler_rest 534405 scalar_sampling 255639 scaling 52277 rest 296898 total 1784611 cycles (means per signature; 10000 signatures)
+current    avx2 mode3  raw: sign 2902918 hyperball 2616953 gaussian 2533683 randomness of the vector sampler 908739 | hyperball samples 5.076, CDT steps 10.16, one CDT step alone 53969
+current    avx2 mode3  split: randomness 908739 cdt 548156 sampler_rest 593322 scalar_sampling 483466 scaling 83269 rest 285966 total 2902918 cycles (means per signature; 10000 signatures)
+v1.1.2     ref  mode5  raw: sign 6027555 hyperball 4495995 gaussian 4159260 randomness 2611537 | hyperball samples 6.026, CDT lookups 17407, one CDT lookup alone 34.3, one trial of the base sampler alone 78.5
+v1.1.2     ref  mode5  split: randomness 2611537 cdt 596776 sampler_rest 950947 scalar_sampling 0 scaling 336735 rest 1531560 total 6027555 cycles (means per signature; 10000 signatures)
+v1.2.0     ref  mode5  raw: sign 13887509 hyperball 12327432 gaussian 11983354 randomness 3950859 | hyperball samples 6.064, CDT lookups 17521, one CDT lookup alone 377.5, one trial of the base sampler alone 458.1
+v1.2.0     ref  mode5  split: randomness 3950859 cdt 6614824 sampler_rest 1417671 scalar_sampling 0 scaling 344078 rest 1560076 total 13887509 cycles (means per signature; 10000 signatures)
+current    ref  mode5  raw: sign 11867410 hyperball 10344937 gaussian 10002684 randomness 3958658 | hyperball samples 6.034, CDT lookups 17436, one CDT lookup alone 243.4, one trial of the base sampler alone 336.2
+current    ref  mode5  split: randomness 3958658 cdt 4244297 sampler_rest 1799729 scalar_sampling 0 scaling 342252 rest 1522473 total 11867410 cycles (means per signature; 10000 signatures)
+2024-07-04 avx2 mode5  raw: sign 2600811 hyperball 2198293 gaussian 2124193 randomness of the vector sampler 1035781 | hyperball samples 5.937, CDT steps 17.82, one CDT step alone 6709
+2024-07-04 avx2 mode5  split: randomness 1035781 cdt 119536 sampler_rest 968875 scalar_sampling 0 scaling 74100 rest 402519 total 2600811 cycles (means per signature; 10000 signatures)
+current    avx2 mode5  raw: sign 4210556 hyperball 3801333 gaussian 3682051 randomness of the vector sampler 1630938 | hyperball samples 6.072, CDT steps 18.22, one CDT step alone 54078
+current    avx2 mode5  split: randomness 1630938 cdt 985481 sampler_rest 1065632 scalar_sampling 0 scaling 119281 rest 409224 total 4210556 cycles (means per signature; 10000 signatures)
