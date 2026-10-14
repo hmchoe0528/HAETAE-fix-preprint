@@ -24,7 +24,7 @@ void fixpoint_square(fp96_76 *sqx, const fp96_76 *x);
 void fixpoint_newton_invsqrt(fp96_76 *invsqrtx, const fp96_76 *xhalf);
 
 #define fixpoint_mul_rnd13 HAETAE_NAMESPACE(fixpoint_mul_rnd13)
-int32_t fixpoint_mul_rnd13(const uint64_t x, const fp96_76 *y,
+int32_t fixpoint_mul_rnd13(const fp96_76 *x, const fp96_76 *y,
                            const uint8_t sign);
 
 #define fixpoint_add HAETAE_NAMESPACE(fixpoint_add)

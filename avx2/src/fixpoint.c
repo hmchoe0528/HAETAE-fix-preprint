@@ -123,13 +123,11 @@ void fixpoint_newton_invsqrt(fp96_76 *invsqrtx, const fp96_76 *xhalf) {
     }
 }
 
-int32_t fixpoint_mul_rnd13(const uint64_t x, const fp96_76 *y,
+int32_t fixpoint_mul_rnd13(const fp96_76 *x, const fp96_76 *y,
                            const uint8_t sign) {
     int64_t res;
-    fp96_76 tmp, xx;
-    xx.limb48[1] = x >> 32;
-    xx.limb48[0] = (x & ((1ULL << 32) - 1)) << 16;
-    fixpoint_mul(&tmp, &xx, y);
+    fp96_76 tmp;
+    fixpoint_mul(&tmp, x, y);
     res = (tmp.limb48[1] + (1UL << 14)) >> 15; // rounding
     return (1 - 2 * (int32_t)sign) * res;
 }

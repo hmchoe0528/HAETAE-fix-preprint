@@ -210,7 +210,7 @@ static void sample_gauss83_x4(__m256i *r, const __m256i *rhi_v) {
   }
 }
 
-static void sample_candidates_x4(__m256i *sc, __m256i *sqr, __m256i *rej) {
+static void sample_candidates_x4(__m256i *sc, __m256i *sqr, __m256i *rej, __m256i *ylo, __m256i *yhi) {
   size_t i;
   __m256i reg[16];
 
@@ -232,6 +232,8 @@ static void sample_candidates_x4(__m256i *sc, __m256i *sqr, __m256i *rej) {
     reg[2] = _mm256_load_si256(&sqr[2*i+1]);
     reg[6] = _mm256_slli_epi64(reg[0], 24);
     reg[2] = _mm256_or_si256(reg[2], reg[6]);
+    _mm256_store_si256(&ylo[i], reg[1]); // y, full value
+    _mm256_store_si256(&yhi[i], reg[2]);
 
     // square candidate
     //reg[3:4]
@@ -267,12 +269,8 @@ static void sample_candidates_x4(__m256i *sc, __m256i *sqr, __m256i *rej) {
 
     // round the candidate
     //reg[1]
-    // r = ((y_lo >> 15) + 1) >> 1 + (y_hi << 32), no overflow for x >= 128
-    reg[1] = _mm256_srli_epi64(reg[1], 15);
-    reg[1] = _mm256_add_epi64(reg[1], reg[15]); // add 1
-    reg[1] = _mm256_srli_epi64(reg[1], 1);
-    reg[2] = _mm256_slli_epi64(reg[2], 32);
-    reg[1] = _mm256_add_epi64(reg[1], reg[2]);
+    // nonzero iff y != 0 (zero test on the full value)
+    reg[1] = _mm256_or_si256(reg[1], reg[2]);
 
     // construct rejection value (exp_in := sqr - ((x*x) << 68))
     //reg[5]
@@ -292,7 +290,7 @@ static void sample_candidates_x4(__m256i *sc, __m256i *sqr, __m256i *rej) {
     // write rejection value to rej
     _mm256_store_si256(&rej[i], reg[5]);
 
-    // write rounded candidate to sc
+    // write y_lo | y_hi to sc (used by the zero test only)
     _mm256_store_si256(&sc[i], reg[1]);
   }
 }
@@ -461,53 +459,37 @@ static void sum_sqr_4x(uint64_t sqsum[2], const __m256i *sqr, const __m256i *rej
 }
 
 
-//static void move_to_mem_4x(r0, r1, r2, r3, &ctr0, &ctr1, &ctr2, &ctr3, sample_candidates.vec, rejection.vec);
+/* writes the first len_l accepted values y of lane l to r_l */
 static void move_to_mem_4x(
-  uint64_t *r0, uint64_t *r1, uint64_t *r2, uint64_t *r3, 
-  const size_t len0, const size_t len1, const size_t len2, const size_t len3, 
-  const __m256i *sc, const __m256i *rej
+  fp96_76 *r0, fp96_76 *r1, fp96_76 *r2, fp96_76 *r3,
+  const size_t len0, const size_t len1, const size_t len2, const size_t len3,
+  const __m256i *ylo, const __m256i *yhi, const __m256i *rej
   )
 {
-  size_t i;
-  uint64_t accepted[4];
+  size_t i, l;
+  fp96_76 *r[4] = {r0, r1, r2, r3};
+  const size_t len[4] = {len0, len1, len2, len3};
   size_t ctr[4] = {0};
-  __m128d t;
+  uint64_t accepted[4], lo[4], hi[4];
 
   for (i = 0; i < NUM_GAUSSIANS; i++)
   {
-    t = _mm_castsi128_pd(_mm256_castsi256_si128(rej[i]));
-    _mm_storel_pd((__attribute__((__may_alias__)) double *)&accepted[0], t);
-    _mm_storeh_pd((__attribute__((__may_alias__)) double *)&accepted[1], t);
-    t = _mm_castsi128_pd(_mm256_extracti128_si256(rej[i],1));
-    _mm_storel_pd((__attribute__((__may_alias__)) double *)&accepted[2], t);
-    _mm_storeh_pd((__attribute__((__may_alias__)) double *)&accepted[3], t);
-
-    t = _mm_castsi128_pd(_mm256_castsi256_si128(sc[i]));
-    if (ctr[0] < len0)
+    _mm256_storeu_si256((__m256i *)accepted, rej[i]);
+    _mm256_storeu_si256((__m256i *)lo, ylo[i]);
+    _mm256_storeu_si256((__m256i *)hi, yhi[i]);
+    for (l = 0; l < 4; l++)
     {
-      _mm_storel_pd((__attribute__((__may_alias__)) double *)&r0[ctr[0]], t);
-      ctr[0] += accepted[0]&1;
-    }
-    if (ctr[1] < len1)
-    {
-      _mm_storeh_pd((__attribute__((__may_alias__)) double *)&r1[ctr[1]], t);
-      ctr[1] += accepted[1]&1;
-    }
-    t = _mm_castsi128_pd(_mm256_extracti128_si256(sc[i],1));
-    if (ctr[2] < len2)
-    {
-      _mm_storel_pd((__attribute__((__may_alias__)) double *)&r2[ctr[2]], t);
-      ctr[2] += accepted[2]&1;
-    }
-    if (ctr[3] < len3)
-    {
-      _mm_storeh_pd((__attribute__((__may_alias__)) double *)&r3[ctr[3]], t);
-      ctr[3] += accepted[3]&1;
+      if (ctr[l] < len[l])
+      {
+        r[l][ctr[l]].limb48[0] = lo[l];
+        r[l][ctr[l]].limb48[1] = hi[l];
+        ctr[l] += accepted[l] & 1;
+      }
     }
   }
 }
 
-void sample_gauss_N_4x(uint64_t *r0, uint64_t *r1, uint64_t *r2, uint64_t *r3, 
+void sample_gauss_N_4x(fp96_76 *r0, fp96_76 *r1, fp96_76 *r2, fp96_76 *r3, 
     uint8_t *signs0, uint8_t *signs1, uint8_t *signs2, uint8_t *signs3,
     fp96_76 *sqsum,  const uint8_t seed[CRHBYTES], 
     const uint16_t nonce0, const uint16_t nonce1, const uint16_t nonce2, const uint16_t nonce3,
@@ -521,6 +503,8 @@ void sample_gauss_N_4x(uint64_t *r0, uint64_t *r1, uint64_t *r2, uint64_t *r3,
     ALIGNED_INT64(NUM_GAUSSIANS * 4) exp;
     ALIGNED_INT64(NUM_GAUSSIANS * 4) rejection;
     ALIGNED_INT64(NUM_GAUSSIANS * 4) cdt_hi;
+    ALIGNED_INT64(NUM_GAUSSIANS * 4) y_lo;
+    ALIGNED_INT64(NUM_GAUSSIANS * 4) y_hi;
     ALIGNED_INT64(NUM_GAUSSIANS * 8) sqr;
 #ifndef HAETAE_USE_AES
     keccakx4_state state;
@@ -586,7 +570,7 @@ void sample_gauss_N_4x(uint64_t *r0, uint64_t *r1, uint64_t *r2, uint64_t *r3,
     sample_gauss83_x4(sample_candidates.vec, cdt_hi.vec);
 
     // step 2: construct the sample candidates, compute sqr and input to exp approximation
-    sample_candidates_x4(sample_candidates.vec, sqr.vec, exp.vec);
+    sample_candidates_x4(sample_candidates.vec, sqr.vec, exp.vec, y_lo.vec, y_hi.vec);
 
     // step 3: approximate exponential
     approx_exp_4x(exp.vec);
@@ -598,7 +582,7 @@ void sample_gauss_N_4x(uint64_t *r0, uint64_t *r1, uint64_t *r2, uint64_t *r3,
     sum_sqr_4x(&sqsum->limb48[0], sqr.vec, rejection.vec, &len.vec);
     
     // step 6: move accepted samples to correct memory positions
-    move_to_mem_4x(r0, r1, r2, r3, len0-len0%N, len1-len1%N, len2-len2%N, len3-len3%N, sample_candidates.vec, rejection.vec);
+    move_to_mem_4x(r0, r1, r2, r3, len0-len0%N, len1-len1%N, len2-len2%N, len3-len3%N, y_lo.vec, y_hi.vec, rejection.vec);
     
     ctr0 = len.arr[0] > 0 ? len0-len.arr[0] : len0;
     ctr1 = len.arr[1] > 0 ? len1-len.arr[1] : len1;

@@ -318,7 +318,7 @@ static uint64_t sample_gauss83(const uint64_t rand_lo, const uint32_t rand_hi) {
  **************************************************/
 #define GAUSS_RAND (72 + 83 + 48)
 #define GAUSS_RAND_BYTES ((GAUSS_RAND + 7) / 8) // 26
-static int sample_gauss_sigma76(uint64_t *r, fp96_76 *sqr,
+static int sample_gauss_sigma76(fp96_76 *r, fp96_76 *sqr,
                                 const uint8_t rand[GAUSS_RAND_BYTES]) {
   // rand[0..10]:  83-bit CDT random (rand_gauss83)
   // rand[11..16]: 48-bit rejection random (rand_rej)
@@ -349,13 +349,10 @@ static int sample_gauss_sigma76(uint64_t *r, fp96_76 *sqr,
   y.limb48[1] = rand[23] | ((uint64_t)rand[24] << 8) |
                 ((uint64_t)rand[25] << 16) | (x << 24);
 
-  // r := round y
-  // y.limb48[1] can be up to 166*2^24 < 2^32 (for x <= 165), so << 33 would
-  // overflow uint64_t for x >= 128.  Split: lower bits round separately, then
-  // add upper bits via << 32 (safe since y.limb48[1] * 2^32 <= 166*2^56 <
-  // 2^64).
-  *r = ((y.limb48[0] >> 15) + 1) >> 1;
-  *r += y.limb48[1] << 32;
+  // r := y, the full value (76 fractional bits); the hyperball scaling and
+  // the zero test use it directly
+  *r = y;
+  const uint64_t ynz = y.limb48[0] | y.limb48[1];
 
   // sqr := y*y
   fixpoint_square(sqr, &y);
@@ -374,17 +371,17 @@ static int sample_gauss_sigma76(uint64_t *r, fp96_76 *sqr,
                                       // use it for rejection if sample==0
             - (int64_t)approx_exp(exp_in)) >>
            63) // reject with prob 1-approx_exp(exp_in)
-          & (((*r | -*r) >> 63) | rand_rej)) &
+          & (((ynz | -ynz) >> 63) | rand_rej)) &
          1; // if the sample is zero, clear the return value with prob 1/2
 }
 
-int sample_gauss(uint64_t *r, fp96_76 *sqsum, const uint8_t *buf, const size_t buflen, const size_t len, const int dont_write_last)
+int sample_gauss(fp96_76 *r, fp96_76 *sqsum, const uint8_t *buf, const size_t buflen, const size_t len, const int dont_write_last)
 {
     const uint8_t *pos = buf;
     fp96_76 sqr;
     size_t bytecnt = buflen, coefcnt = 0, cnt = 0;
     int accepted;
-    uint64_t dummy;
+    fp96_76 dummy;
     
     while (coefcnt < len) {
         if (bytecnt < GAUSS_RAND_BYTES) {
@@ -413,7 +410,7 @@ int sample_gauss(uint64_t *r, fp96_76 *sqsum, const uint8_t *buf, const size_t b
 
 #define POLY_HYPERBALL_BUFLEN (GAUSS_RAND_BYTES * N)
 #define POLY_HYPERBALL_NBLOCKS ((POLY_HYPERBALL_BUFLEN + STREAM256_BLOCKBYTES - 1) / STREAM256_BLOCKBYTES)
-void sample_gauss_N(uint64_t *r, uint8_t *signs, fp96_76 *sqsum,
+void sample_gauss_N(fp96_76 *r, uint8_t *signs, fp96_76 *sqsum,
                     const uint8_t seed[CRHBYTES], const uint16_t nonce,
                     const size_t len) {
     uint8_t buf[POLY_HYPERBALL_NBLOCKS * STREAM256_BLOCKBYTES];

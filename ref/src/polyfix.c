@@ -241,7 +241,7 @@ uint16_t polyfixveclk_sample_hyperball(polyfixvecl *y1, polyfixveck *y2,
                                        const uint8_t seed[HAETAE_CRHBYTES],
                                        const uint16_t nonce) {
   uint16_t ni = nonce;
-  uint64_t samples[HAETAE_N * (HAETAE_L + HAETAE_K)];
+  fp96_76 samples[HAETAE_N * (HAETAE_L + HAETAE_K)];
   fp96_76 sqsum, invsqrt;
   unsigned int i, j;
   uint8_t signs[HAETAE_N * (HAETAE_L + HAETAE_K) / 8];
@@ -273,13 +273,13 @@ uint16_t polyfixveclk_sample_hyperball(polyfixvecl *y1, polyfixveck *y2,
     for (i = 0; i < HAETAE_L; i++) {
       for (j = 0; j < HAETAE_N; j++)
         y1->vec[i].coeffs[j] = fixpoint_mul_rnd13(
-            samples[(i * HAETAE_N + j)], &sqsum,
+            &samples[(i * HAETAE_N + j)], &sqsum,
             (signs[(i * HAETAE_N + j) / 8] >> ((i * HAETAE_N + j) % 8)) & 1);
     }
     for (i = HAETAE_L; i < HAETAE_K + HAETAE_L; i++) {
       for (j = 0; j < HAETAE_N; j++)
         y2->vec[i - HAETAE_L].coeffs[j] = fixpoint_mul_rnd13(
-            samples[(i * HAETAE_N + j)], &sqsum,
+            &samples[(i * HAETAE_N + j)], &sqsum,
             (signs[(i * HAETAE_N + j) / 8] >> ((i * HAETAE_N + j) % 8)) & 1);
     }
   } while (polyfixveclk_sqnorm2(y1, y2) > HAETAE_B0SQ * HAETAE_LN * HAETAE_LN);

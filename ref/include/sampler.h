@@ -16,7 +16,7 @@ unsigned int rej_eta(int32_t *a, unsigned int len, const uint8_t *buf,
                      unsigned int buflen);
 
 #define sample_gauss_N HAETAE_NAMESPACE(sample_gauss_N)
-void sample_gauss_N(uint64_t *r, uint8_t *signs, fp96_76 *sqsum,
+void sample_gauss_N(fp96_76 *r, uint8_t *signs, fp96_76 *sqsum,
                     const uint8_t seed[HAETAE_CRHBYTES], uint16_t nonce,
                     size_t len);
 

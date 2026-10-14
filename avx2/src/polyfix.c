@@ -312,7 +312,7 @@ static void __mr13(__m256i tmp[6], __m256i smp[2], const __m256i isv[3], const u
   tmp[0] = _mm256_add_epi64(tmp[0], mulrnd_avx.vec[0]); // rounding
   tmp[0] = _mm256_srli_epi64(tmp[0], 31);
 }
-static void _mul_rnd13(polyfix *y, const uint64_t samples[N], const uint8_t signs[N/8], const uint64_t invsqrt[2])
+static __attribute__((unused)) void _mul_rnd13(polyfix *y, const uint64_t samples[N], const uint8_t signs[N/8], const uint64_t invsqrt[2])
 {
 /*
 for (j = 0; j < N; j++)
@@ -359,7 +359,8 @@ uint16_t polyfixveclk_sample_hyperball(polyfixvecl *y1, polyfixveck *y2, uint8_t
                                        const uint8_t seed[CRHBYTES],
                                        const uint16_t nonce) {
     uint16_t ni = nonce;
-    uint64_t samples[N * (L + K)];
+    fp96_76 samples[N * (L + K)];
+    unsigned int j;
     fp96_76 sqsum, invsqrt;
     unsigned int i;
     uint8_t signs[N * (L + K) / 8];
@@ -432,12 +433,16 @@ uint16_t polyfixveclk_sample_hyperball(polyfixvecl *y1, polyfixveck *y2, uint8_t
         fixpoint_mul_high(&sqsum, &invsqrt,
                           (uint64_t)(B0 * LN + SQNM / 2) << (28 - 13));
 
-        for (i = 0; i < L; i++) {
-          _mul_rnd13(&y1->vec[i], &samples[i*N], &signs[i*N/8], &sqsum.limb48[0]);
-        }
-        for (i = L; i < K + L; i++) {
-          _mul_rnd13(&y2->vec[i-L], &samples[i*N], &signs[i*N/8], &sqsum.limb48[0]);
-        }
+        for (i = 0; i < L; i++)
+            for (j = 0; j < N; j++)
+                y1->vec[i].coeffs[j] = fixpoint_mul_rnd13(
+                    &samples[i * N + j], &sqsum,
+                    (signs[(i * N + j) / 8] >> ((i * N + j) % 8)) & 1);
+        for (i = L; i < K + L; i++)
+            for (j = 0; j < N; j++)
+                y2->vec[i - L].coeffs[j] = fixpoint_mul_rnd13(
+                    &samples[i * N + j], &sqsum,
+                    (signs[(i * N + j) / 8] >> ((i * N + j) % 8)) & 1);
     } while (polyfixveclk_sqnorm2(y1, y2) > B0SQ * LN * LN);
 
     {
