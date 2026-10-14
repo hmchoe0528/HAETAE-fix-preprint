@@ -276,82 +276,67 @@ uint64_t polyfixveclk_sqnorm2(const polyfixvecl *a, const polyfixveck *b) {
     return sum.arr[0] + sum.arr[1] + sum.arr[2] + sum.arr[3];
 }
 
-static const union {
-  __m256i vec[4];
-  int64_t arr[4*4];
-} mulrnd_avx = {.arr = {
-  (1ULL<<30), (1ULL<<30), (1ULL<<30), (1ULL<<30),
-  0,0,0,0,
-  2,2,2,2,
-  (1UL<<27), (1UL<<27), (1UL<<27), (1UL<<27)
-}};
-static void __mr13(__m256i tmp[6], __m256i smp[2], const __m256i isv[3], const uint64_t *samples)
-{
-  smp[0] = _mm256_loadu_si256((__m256i const *) samples);
-  smp[1] = _mm256_srli_epi64(smp[0], 32);
-
-  tmp[0] = _mm256_mul_epu32(smp[0], isv[0]); // sl * il  ( 16)
-  tmp[1] = _mm256_mul_epu32(smp[1], isv[0]); // sh * il  ( 48)
-  tmp[2] = _mm256_mul_epu32(smp[0], isv[1]); // sl * im  ( 46)
-  tmp[3] = _mm256_mul_epu32(smp[1], isv[1]); // sh * im  ( 78)
-  tmp[4] = _mm256_mul_epu32(smp[0], isv[2]); // sl * ih  ( 76)
-  tmp[5] = _mm256_mul_epu32(smp[1], isv[2]); // sh * ih  (108)
-
-  tmp[0] = _mm256_srli_epi64(tmp[0], 46);
-  tmp[0] = _mm256_add_epi64(tmp[0], tmp[2]);
-  tmp[0] = _mm256_add_epi64(tmp[0], mulrnd_avx.vec[2]); // rounding
-  tmp[0] = _mm256_srli_epi64(tmp[0], 2);
-  tmp[0] = _mm256_add_epi64(tmp[0], tmp[1]);
-  tmp[0] = _mm256_add_epi64(tmp[0], mulrnd_avx.vec[3]); // rounding
-  tmp[0] = _mm256_srli_epi64(tmp[0], 28);
-  tmp[0] = _mm256_add_epi64(tmp[0], tmp[4]);
-  tmp[0] = _mm256_srli_epi64(tmp[0], 2);
-  tmp[0] = _mm256_add_epi64(tmp[0], tmp[3]);
-  tmp[0] = _mm256_srli_epi64(tmp[0], 30);
-  tmp[0] = _mm256_add_epi64(tmp[0], tmp[5]);
-  tmp[0] = _mm256_add_epi64(tmp[0], mulrnd_avx.vec[0]); // rounding
-  tmp[0] = _mm256_srli_epi64(tmp[0], 31);
+/* fixpoint_mul_rnd13(x, y, 0) for four full-precision values x and a common y.
+   With x = x1 2^48 + x0 and y = y1 2^48 + y0 (fp96_76 limbs), fixpoint_mul
+   followed by the rounding of mul_rnd13 equals
+     floor((A + y1 x + x1 y0 + 2^27 + 2^90) / 2^91),  A = round(x0 y0 / 2^48),
+   which is evaluated exactly in 24-bit limbs. Requires x0, y0 < 2^48,
+   x1 < 2^32 (x1 < 167 * 2^24 for the Gaussian values) and y1 < 2^48. */
+static inline __m256i mul_rnd13_x4(const __m256i x0, const __m256i x1,
+                                   const __m256i b0, const __m256i b1,
+                                   const __m256i c0, const __m256i c1) {
+  const __m256i m24 = _mm256_set1_epi64x((1 << 24) - 1);
+  __m256i a0 = _mm256_and_si256(x0, m24), a1 = _mm256_srli_epi64(x0, 24);
+  __m256i z0 = _mm256_and_si256(x1, m24), z1 = _mm256_srli_epi64(x1, 24);
+  __m256i lo = _mm256_mul_epu32(a0, b0);
+  __m256i m = _mm256_add_epi64(_mm256_mul_epu32(a0, b1), _mm256_mul_epu32(a1, b0));
+  __m256i A = _mm256_add_epi64(lo, _mm256_set1_epi64x(1LL << 47));
+  A = _mm256_srli_epi64(_mm256_add_epi64(_mm256_srli_epi64(A, 24), m), 24);
+  A = _mm256_add_epi64(A, _mm256_mul_epu32(a1, b1));
+  __m256i k0 = _mm256_add_epi64(_mm256_add_epi64(_mm256_mul_epu32(c0, a0), _mm256_mul_epu32(z0, b0)), A);
+  __m256i k1 = _mm256_add_epi64(_mm256_add_epi64(_mm256_mul_epu32(c0, a1), _mm256_mul_epu32(c1, a0)),
+                                _mm256_add_epi64(_mm256_mul_epu32(z0, b1), _mm256_mul_epu32(z1, b0)));
+  __m256i k2 = _mm256_add_epi64(_mm256_add_epi64(_mm256_mul_epu32(c0, z0), _mm256_mul_epu32(c1, a1)),
+                                _mm256_mul_epu32(z1, b1));
+  __m256i k3 = _mm256_add_epi64(_mm256_mul_epu32(c0, z1), _mm256_mul_epu32(c1, z0));
+  __m256i k4 = _mm256_mul_epu32(c1, z1);
+  k1 = _mm256_add_epi64(k1, _mm256_set1_epi64x(1 << 3));  /* 2^27 */
+  k3 = _mm256_add_epi64(k3, _mm256_set1_epi64x(1 << 18)); /* 2^90 */
+  k1 = _mm256_add_epi64(k1, _mm256_srli_epi64(k0, 24));
+  k2 = _mm256_add_epi64(k2, _mm256_srli_epi64(k1, 24));
+  k3 = _mm256_add_epi64(k3, _mm256_srli_epi64(k2, 24));
+  k4 = _mm256_add_epi64(k4, _mm256_srli_epi64(k3, 24));
+  return _mm256_srli_epi64(_mm256_add_epi64(_mm256_and_si256(k3, m24), _mm256_slli_epi64(k4, 24)), 19);
 }
-static __attribute__((unused)) void _mul_rnd13(polyfix *y, const uint64_t samples[N], const uint8_t signs[N/8], const uint64_t invsqrt[2])
-{
-/*
-for (j = 0; j < N; j++)
-    y1->vec[i].coeffs[j] = fixpoint_mul_rnd13(
-        samples[(i * N + j)], &sqsum,
-        (signs[(i * N + j) / 8] >> ((i * N + j) % 8)) & 1);
-*/
-  size_t i;
-  uint32_t is[3] = {invsqrt[0]&((1ULL<<30)-1),  ((invsqrt[0]>>30) | (invsqrt[1]<<(48-30)))&((1ULL<<30)-1),  (invsqrt[1]>>(60-48))&((1ULL<<30)-1)};
-  __m256i isv[3], tmp[7], smp[2];
-  isv[0] = _mm256_set1_epi64x(is[0]);
-  isv[1] = _mm256_set1_epi64x(is[1]);
-  isv[2] = _mm256_set1_epi64x(is[2]);
 
-  for (i = 0; i < N/8; i++)
-  {
-    const union {
-      __m256 vec;
-      int32_t arr[8];
-    } signs_avx = {.arr = {
-      -(int32_t)(signs[i]&1), -(int32_t)((signs[i]>>1)&1),  -(int32_t)((signs[i]>>2)&1),  -(int32_t)((signs[i]>>3)&1), 
-        -(int32_t)((signs[i]>>4)&1),  -(int32_t)((signs[i]>>5)&1),  -(int32_t)((signs[i]>>6)&1),  -(int32_t)((signs[i]>>7)&1)
-    }};
-    __mr13(tmp, smp, isv, &samples[i*8 + 0]);
-    tmp[6] = tmp[0];
-    __mr13(tmp, smp, isv, &samples[i*8 + 4]);
-    // write to polynomial
-    // we have tmp[6] 0d0c0b0a, tmp[0] 0h0g0f0e, but we want hgfedcba
-    tmp[1] = _mm256_permute4x64_epi64(tmp[0], 0x44); // now tmp[0] holds 0h0g0f0e and tmp[1] has 0f0e0f0e
-    tmp[2] = _mm256_permute4x64_epi64(tmp[6], 0xee); // now tmp[6] holds 0d0c0b0a and tmp[2] has 0d0c0d0c
-    tmp[0] = _mm256_shuffle_epi32(tmp[0], 0x85); // now tmp[0] holds hg00fe00
-    tmp[1] = _mm256_shuffle_epi32(tmp[1], 0x58); // now tmp[1] holds 00fe00fe
-    tmp[2] = _mm256_shuffle_epi32(tmp[2], 0x85); // now tmp[2] holds dc00dc00
-    tmp[6] = _mm256_shuffle_epi32(tmp[6], 0x58); // now tmp[6] holds 00dc00ba
-    tmp[3] = _mm256_blend_epi32(tmp[6], tmp[2], 0xcc); // tmp[0] hols dcdcdcba
-    tmp[1] = _mm256_blend_epi32(tmp[1], tmp[0], 0xcc); // tmp[1] hols hgfefefe
-    tmp[3] = _mm256_blend_epi32(tmp[3], tmp[1], 0xf0); // hgfedcba
-    tmp[4] = _mm256_sub_epi32(mulrnd_avx.vec[1], tmp[3]); // negate
-    y->vec[i] = _mm256_castps_si256(_mm256_blendv_ps(_mm256_castsi256_ps(tmp[3]), _mm256_castsi256_ps(tmp[4]), signs_avx.vec));
+/* y = (-1)^sign * fixpoint_mul_rnd13(samples, s) for N full-precision samples */
+static void mul_rnd13_avx(polyfix *y, const fp96_76 samples[N], const uint8_t signs[N/8], const fp96_76 *s)
+{
+  const __m256i m24 = _mm256_set1_epi64x((1 << 24) - 1);
+  const __m256i b0 = _mm256_and_si256(_mm256_set1_epi64x((int64_t)s->limb48[0]), m24);
+  const __m256i b1 = _mm256_set1_epi64x((int64_t)(s->limb48[0] >> 24));
+  const __m256i c0 = _mm256_and_si256(_mm256_set1_epi64x((int64_t)s->limb48[1]), m24);
+  const __m256i c1 = _mm256_set1_epi64x((int64_t)(s->limb48[1] >> 24));
+  const __m256i idx = _mm256_setr_epi32(0, 2, 4, 6, 1, 3, 5, 7);
+  const __m256i bit = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
+  size_t i;
+  for (i = 0; i < N / 8; i++) {
+    __m256i r[2];
+    for (int h = 0; h < 2; h++) {
+      const uint64_t *p = &samples[8 * i + 4 * h].limb48[0];
+      __m256i v0 = _mm256_loadu_si256((const __m256i *)p);       /* s0.l0 s0.l1 s1.l0 s1.l1 */
+      __m256i v1 = _mm256_loadu_si256((const __m256i *)(p + 4)); /* s2.l0 s2.l1 s3.l0 s3.l1 */
+      __m256i x0 = _mm256_permute4x64_epi64(_mm256_unpacklo_epi64(v0, v1), 0xD8);
+      __m256i x1 = _mm256_permute4x64_epi64(_mm256_unpackhi_epi64(v0, v1), 0xD8);
+      r[h] = mul_rnd13_x4(x0, x1, b0, b1, c0, c1);
+    }
+    /* low 32 bits of r[0] (coefficients 0..3) and r[1] (4..7), in order */
+    __m256i v = _mm256_blend_epi32(r[0], _mm256_slli_epi64(r[1], 32), 0xAA);
+    v = _mm256_permutevar8x32_epi32(v, idx);
+    /* apply the signs: (v ^ m) - m with m = -(sign bit) */
+    __m256i m = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32(signs[i]), bit), _mm256_set1_epi32(1));
+    m = _mm256_sub_epi32(_mm256_setzero_si256(), m);
+    y->vec[i] = _mm256_sub_epi32(_mm256_xor_si256(v, m), m);
   }
 }
 
@@ -360,7 +345,6 @@ uint16_t polyfixveclk_sample_hyperball(polyfixvecl *y1, polyfixveck *y2, uint8_t
                                        const uint16_t nonce) {
     uint16_t ni = nonce;
     fp96_76 samples[N * (L + K)];
-    unsigned int j;
     fp96_76 sqsum, invsqrt;
     unsigned int i;
     uint8_t signs[N * (L + K) / 8];
@@ -429,15 +413,9 @@ uint16_t polyfixveclk_sample_hyperball(polyfixvecl *y1, polyfixveck *y2, uint8_t
                               << (28 - 13 - INVSQRT_SHIFT / 2));
 
         for (i = 0; i < L; i++)
-            for (j = 0; j < N; j++)
-                y1->vec[i].coeffs[j] = fixpoint_mul_rnd13(
-                    &samples[i * N + j], &sqsum,
-                    (signs[(i * N + j) / 8] >> ((i * N + j) % 8)) & 1);
+            mul_rnd13_avx(&y1->vec[i], &samples[i * N], &signs[i * N / 8], &sqsum);
         for (i = L; i < K + L; i++)
-            for (j = 0; j < N; j++)
-                y2->vec[i - L].coeffs[j] = fixpoint_mul_rnd13(
-                    &samples[i * N + j], &sqsum,
-                    (signs[(i * N + j) / 8] >> ((i * N + j) % 8)) & 1);
+            mul_rnd13_avx(&y2->vec[i - L], &samples[i * N], &signs[i * N / 8], &sqsum);
     } while (polyfixveclk_sqnorm2(y1, y2) > B0SQ * LN * LN);
 
     {
