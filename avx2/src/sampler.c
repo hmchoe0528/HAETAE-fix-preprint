@@ -146,7 +146,9 @@ static uint64_t approx_exp(const uint64_t x) {
 
 /*
  * 83-bit CDT for D_{Z,16} half-Gaussian: rho(k) = exp(-k^2/512), k >= 0
- * CDT83[k] = floor(CDF(k) * 2^83) where CDF(k) = sum_{j=0}^{k} rho(j)/Z_half
+ * CDT83[k] is close to floor(CDF(k) * 2^83), CDF(k) = sum_{j=0}^{k} rho(j)/Z_half;
+ * the entries are optimized (dynamic programming) to minimize the Renyi
+ * divergence of order 511 from the half-Gaussian: R_511 - 1 = 2^-80.53
  * Z_half = sum_{k=0}^{inf} exp(-k^2/512) = 20.5530...
  * Split: CDT83_HI[k] = CDT83[k] >> 64 (upper 19 bits)
  *        CDT83_LO[k] = CDT83[k] & 0xFFFFFFFFFFFFFFFF (lower 64 bits)
@@ -275,32 +277,24 @@ static const uint64_t CDT83_LO[CDTLEN] = {
 static uint64_t sample_gauss83(const uint64_t rand_lo, const uint32_t rand_hi) {
   unsigned int i;
   uint64_t c = 0; // c = #{i : rnd < CDT[i]};  output = #{i : CDT[i] <= rnd}
+  uint64_t d = 0;
 
+  // rnd < CDT[i] iff rand_hi - borrow < CDT83_HI[i], where borrow is that of
+  // the low words
   for (i = 0; i < CDTHILEN; i++) {
-#ifdef __SIZEOF_INT128__
-    uint128 cdt = ((uint128)CDT83_HI[i] << 64) | CDT83_LO[i];
-    uint128 rnd = ((uint128)rand_hi << 64) | rand_lo;
-    c += (uint64_t)((rnd - cdt) >> 127);
-#else
     uint64_t borrow = (CDT83_LO[i] > rand_lo);
     uint64_t hi_diff = (uint64_t)rand_hi - CDT83_HI[i] - borrow;
     c += hi_diff >> 63;
-#endif
   }
 
-#ifdef __SIZEOF_INT128__
-  uint128 rnd = ((uint128)rand_hi << 64) | rand_lo;
+  // the upper bits of the remaining entries are 2^19 - 1 >= rand_hi: all of
+  // them exceed rnd if rand_hi < 2^19 - 1, and those with a borrow otherwise
   for (i = CDTHILEN; i < CDTLEN; i++) {
-    uint128 cdt = ((uint128)UINT64_C(0x7ffff) << 64) | CDT83_LO[i];
-    c += (uint64_t)((rnd - cdt) >> 127);
+    d += (CDT83_LO[i] > rand_lo);
   }
-#else
-  for (i = CDTHILEN; i < CDTLEN; i++) {
-    uint64_t borrow = (CDT83_LO[i] > rand_lo);
-    uint64_t hi_diff = (uint64_t)rand_hi - UINT64_C(0x7ffff) - borrow;
-    c += hi_diff >> 63;
-  }
-#endif
+  const uint64_t lt = ((uint64_t)rand_hi - UINT64_C(0x7ffff)) >> 63;
+  const uint64_t eq = (((uint64_t)rand_hi ^ UINT64_C(0x7ffff)) - 1) >> 63;
+  c += ((0 - lt) & (CDTLEN - CDTHILEN)) | ((0 - eq) & d);
 
   return CDTLEN - c;
 }
