@@ -16,7 +16,7 @@ status=0
 mkdir -p "$ROOT/results"
 OUT=${OUT:-$ROOT/results/ct-$(date +%Y%m%d-%H%M%S).txt}
 exec > >(tee "$OUT") 2>&1
-echo "# $(date); commit $(cd "$ROOT" && git rev-parse --short HEAD); valgrind $(valgrind --version)"
+echo "# $(date); commit $(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo -); valgrind $(valgrind --version)"
 run() { # label, compiler command...
   local label=$1; shift
   if ! "$@" -o "$T/v" 2>"$T/cc.err"; then echo "$label: BUILD FAILED"; head -5 "$T/cc.err"; status=1; return; fi
