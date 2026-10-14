@@ -126,16 +126,19 @@ unsigned int rej_eta(int32_t *a, unsigned int len, const uint8_t *buf,
 }
 
 static uint64_t approx_exp(const uint64_t x) {
-    int64_t result;
-    result = -0x0000B6C6340925AELL;
-    result = ((smulh48(result, x) + (1LL << 2)) >> 3) + 0x0000B4BD4DF85227LL;
-    result = ((smulh48(result, x) + (1LL << 2)) >> 3) - 0x0000887F727491E2LL;
-    result = ((smulh48(result, x) + (1LL << 1)) >> 2) + 0x0000AAAA643C7E8DLL;
-    result = ((smulh48(result, x) + (1LL << 1)) >> 2) - 0x0000AAAAA98179E6LL;
-    result = ((smulh48(result, x) + 1LL) >> 1) + 0x0000FFFFFFFB2E7ALL;
-    result = ((smulh48(result, x) + 1LL) >> 1) - 0x0000FFFFFFFFF85FLL;
-    result = ((smulh48(result, x))) + 0x0000FFFFFFFFFFFCLL;
-    return result;
+    // degree-10 polynomial, 48-bit coefficients, evaluated with ceiling products
+    int64_t r = 55868746LL; /* c_10 */
+    r = smulh48(r, x) - 743564434LL; /* c_9 */
+    r = smulh48(r, x) + 6953427278LL; /* c_8 */
+    r = smulh48(r, x) - 55833338892LL; /* c_7 */
+    r = smulh48(r, x) + 390932311155LL; /* c_6 */
+    r = smulh48(r, x) - 2345623661771LL; /* c_5 */
+    r = smulh48(r, x) + 11728123872951LL; /* c_4 */
+    r = smulh48(r, x) - 46912496106200LL; /* c_3 */
+    r = smulh48(r, x) + 140737488354861LL; /* c_2 */
+    r = smulh48(r, x) - 281474976710650LL; /* c_1 */
+    r = smulh48(r, x) + 281474976710657LL; /* c_0 */
+    return (uint64_t)r;
 }
 
 #define CDTLEN 64

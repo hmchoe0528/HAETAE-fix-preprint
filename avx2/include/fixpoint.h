@@ -45,12 +45,12 @@ static inline int64_t smulh48(int64_t a, uint64_t b) {
     int64_t bl = b & ((1<<24)-1);
     int64_t bh = b >> 24;
 
-    int64_t res = (al*bl) >> 24;
-    res += al * bh  +  ah * bl  +  (1 << 23);
-    res >>= 24;
+    int64_t res = (al*bl + ((1 << 24) - 1)) >> 24; // ceiling in low word
+    res += al * bh  +  ah * bl;
+    res = (res + ((1 << 24) - 1)) >> 24; // ceiling in high word
     return res + (ah * bh);
 #else
-    return ((int128)a * (int128)b + (1ULL << 47)) >> 48; // rounding
+    return ((int128)a * (int128)b + ((int128)1 << 48) - 1) >> 48; // ceiling
 #endif
 }
 

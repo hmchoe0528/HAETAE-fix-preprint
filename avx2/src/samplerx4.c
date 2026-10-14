@@ -439,129 +439,51 @@ static void sample_candidates_x4(__m256i *sc, __m256i *sqr, __m256i *rej) {
   }
 }
 
-static inline void smulh48_avx(
-    __m256i *a, const __m256i *b, 
-    __m256i *ah,  __m256i *bh, 
-    __m256i *al,  __m256i *bl, 
-    __m256i *tmp, __m256i *tmp2,
-    const __m256i *mask24,
-    const __m256i *one23) {
-  *ah = _mm256_srli_epi64(*a, 24);
-  *tmp = _mm256_srli_epi64(*ah, 24); // obtain 16 sign bits
-  *tmp2 = _mm256_slli_epi64(*tmp, 40); // shift up, MSByte has still no sign bits
-  *tmp = _mm256_slli_epi64(*tmp, 48); // shift up incl MSByte
-  *ah = _mm256_or_si256(*ah, *tmp2); // set sign bits
-  *ah = _mm256_or_si256(*ah, *tmp); // set sign bits
-  *tmp = _mm256_slli_epi64(*ah, 24);
-  *al = _mm256_sub_epi64(*a, *tmp);
-  *bl = _mm256_and_si256(*b, *mask24);
-  *bh = _mm256_srli_epi64(*b, 24);
-  
-  *a = _mm256_mul_epi32(*al, *bl);
-  *tmp = _mm256_mul_epi32(*al, *bh); // last usage of al
-  *tmp2 = _mm256_mul_epi32(*ah, *bl); // last usage of bl
-  *tmp = _mm256_add_epi64(*tmp2, *tmp);
-  *tmp = _mm256_add_epi64(*one23, *tmp); // rounding
-  *a = _mm256_srli_epi64(*a, 24);
-  *bl = _mm256_srli_epi64(*a, 24); // now we only have 16 sign bits left as LSBs
-  *al = _mm256_slli_epi64(*bl, 40); // shift sign bits up, but the MSByte still has no sign bits
-  *bl = _mm256_slli_epi64(*bl, 48); // shift sign bits up, including the MSByte
-  *a = _mm256_or_si256(*a, *al); // set sign bits
-  *a = _mm256_or_si256(*a, *bl); // set sign bits
-  *a = _mm256_add_epi64(*a, *tmp);
-  
-  *a = _mm256_srli_epi64(*a, 24);
-  *tmp = _mm256_srli_epi64(*a, 32); // now we only have 8 sign bits left as LSBs
-  *tmp2 = _mm256_slli_epi64(*tmp, 40); // shift sign bits up 
-  *a = _mm256_or_si256(*a, *tmp2); // set sign bits for one byte
-  *tmp2 = _mm256_slli_epi64(*tmp, 48); // shift sign bits up
-  *a = _mm256_or_si256(*a, *tmp2); // set sign bits for next byte
-  *tmp2 = _mm256_slli_epi64(*tmp, 56); // shift sign bits up
-  *a = _mm256_or_si256(*a, *tmp2); // set sign bits for next byte
-  *tmp = _mm256_mul_epi32(*ah, *bh);
-  *a = _mm256_add_epi64(*a, *tmp);
+/* arithmetic right shift by 24 of signed 64-bit lanes */
+static inline __m256i srai64_24(const __m256i x) {
+  const __m256i neg = _mm256_cmpgt_epi64(_mm256_setzero_si256(), x);
+  return _mm256_or_si256(_mm256_srli_epi64(x, 24), _mm256_slli_epi64(neg, 40));
 }
 
-static const union {
-  __m256i vec[9];
-  int64_t arr[9*4];
-} exp_avx = {
-  .arr = {
-    -0x0000B6C6340925AELL, -0x0000B6C6340925AELL, -0x0000B6C6340925AELL, -0x0000B6C6340925AELL, 
-     0x0000B4BD4DF85227LL,  0x0000B4BD4DF85227LL,  0x0000B4BD4DF85227LL,  0x0000B4BD4DF85227LL, 
-    -0x0000887F727491E2LL, -0x0000887F727491E2LL, -0x0000887F727491E2LL, -0x0000887F727491E2LL, 
-     0x0000AAAA643C7E8DLL,  0x0000AAAA643C7E8DLL,  0x0000AAAA643C7E8DLL,  0x0000AAAA643C7E8DLL, 
-    -0x0000AAAAA98179E6LL, -0x0000AAAAA98179E6LL, -0x0000AAAAA98179E6LL, -0x0000AAAAA98179E6LL, 
-     0x0000FFFFFFFB2E7ALL,  0x0000FFFFFFFB2E7ALL,  0x0000FFFFFFFB2E7ALL,  0x0000FFFFFFFB2E7ALL, 
-    -0x0000FFFFFFFFF85FLL, -0x0000FFFFFFFFF85FLL, -0x0000FFFFFFFFF85FLL, -0x0000FFFFFFFFF85FLL, 
-     0x0000FFFFFFFFFFFCLL,  0x0000FFFFFFFFFFFCLL,  0x0000FFFFFFFFFFFCLL,  0x0000FFFFFFFFFFFCLL,
-     1<<23, 1<<23, 1<<23, 1<<23
-  }
+/* ceil(a * b / 2^48) for signed a (|a| < 2^49) and unsigned 48-bit b; same
+   24-bit split and result as the scalar smulh48 */
+static inline __m256i smulh48c_avx(const __m256i a, const __m256i b) {
+  const __m256i m24 = _mm256_set1_epi64x((1 << 24) - 1);
+  __m256i ah = srai64_24(a);
+  __m256i al = _mm256_sub_epi64(a, _mm256_slli_epi64(ah, 24)); // in [0, 2^24)
+  __m256i bl = _mm256_and_si256(b, m24);
+  __m256i bh = _mm256_srli_epi64(b, 24);
+  __m256i lo = _mm256_srli_epi64(_mm256_add_epi64(_mm256_mul_epu32(al, bl), m24), 24);
+  __m256i mid = _mm256_add_epi64(_mm256_mul_epi32(al, bh), _mm256_mul_epi32(ah, bl));
+  mid = _mm256_add_epi64(_mm256_add_epi64(mid, lo), m24);
+  return _mm256_add_epi64(srai64_24(mid), _mm256_mul_epi32(ah, bh));
+}
+
+/* degree-10 polynomial approximation of exp, 48-bit coefficients c_10..c_0,
+   evaluated by Horner's rule with ceiling products (same as approx_exp) */
+static const int64_t exp_coeffs[11] = {
+  55868746LL,
+  -743564434LL,
+  6953427278LL,
+  -55833338892LL,
+  390932311155LL,
+  -2345623661771LL,
+  11728123872951LL,
+  -46912496106200LL,
+  140737488354861LL,
+  -281474976710650LL,
+  281474976710657LL
 };
 
 static void approx_exp_4x(__m256i *rej) {
-    __m256i reg[16];
-    size_t i;
-    reg[1] = _mm256_load_si256(&consts_avx.vec[2]); // 1
-    reg[2] = _mm256_load_si256(&mask72_avx.vec[1]); // (1<<24)-1
-    reg[3] = _mm256_load_si256(&exp_avx.vec[8]); // 1<<23
-
-    reg[11] = _mm256_load_si256(&exp_avx.vec[1]);
-
-    for (i = 0; i < NUM_GAUSSIANS; i++) 
-    {
-      reg[0] = _mm256_load_si256(&exp_avx.vec[0]);
-      reg[4] = _mm256_load_si256(&rej[i]);
-
-      reg[12] = _mm256_load_si256(&exp_avx.vec[2]);
-      reg[13] = _mm256_load_si256(&exp_avx.vec[3]);
-      reg[14] = _mm256_load_si256(&exp_avx.vec[4]);
-
-      reg[1] = _mm256_slli_epi64(reg[1], 2);
-
-      smulh48_avx(&reg[0], &reg[4], &reg[5], &reg[6], &reg[7], &reg[8], &reg[9], &reg[10], &reg[2], &reg[3]);
-      reg[0] = _mm256_add_epi64(reg[0], reg[1]);
-      reg[0] = _mm256_srli_epi64(reg[0], 3);
-      reg[0] = _mm256_add_epi64(reg[0], reg[11]);
-
-      smulh48_avx(&reg[0], &reg[4], &reg[5], &reg[6], &reg[7], &reg[8], &reg[9], &reg[10], &reg[2], &reg[3]);
-      reg[0] = _mm256_add_epi64(reg[0], reg[1]);
-      reg[0] = _mm256_srli_epi64(reg[0], 3);
-      reg[0] = _mm256_add_epi64(reg[0], reg[12]);
-
-      reg[1] = _mm256_srli_epi64(reg[1], 1);
-
-      smulh48_avx(&reg[0], &reg[4], &reg[5], &reg[6], &reg[7], &reg[8], &reg[9], &reg[10], &reg[2], &reg[3]);
-      reg[0] = _mm256_add_epi64(reg[0], reg[1]);
-      reg[0] = _mm256_srli_epi64(reg[0], 2);
-      reg[0] = _mm256_add_epi64(reg[0], reg[13]);
-
-      smulh48_avx(&reg[0], &reg[4], &reg[5], &reg[6], &reg[7], &reg[8], &reg[9], &reg[10], &reg[2], &reg[3]);
-      reg[0] = _mm256_add_epi64(reg[0], reg[1]);
-      reg[0] = _mm256_srli_epi64(reg[0], 2);
-      reg[0] = _mm256_add_epi64(reg[0], reg[14]);
-
-      reg[12] = _mm256_load_si256(&exp_avx.vec[5]);
-      reg[13] = _mm256_load_si256(&exp_avx.vec[6]);
-      reg[14] = _mm256_load_si256(&exp_avx.vec[7]);
-
-      reg[1] = _mm256_srli_epi64(reg[1], 1);
-
-      smulh48_avx(&reg[0], &reg[4], &reg[5], &reg[6], &reg[7], &reg[8], &reg[9], &reg[10], &reg[2], &reg[3]);
-      reg[0] = _mm256_add_epi64(reg[0], reg[1]);
-      reg[0] = _mm256_srli_epi64(reg[0], 1);
-      reg[0] = _mm256_add_epi64(reg[0], reg[12]);
-
-      smulh48_avx(&reg[0], &reg[4], &reg[5], &reg[6], &reg[7], &reg[8], &reg[9], &reg[10], &reg[2], &reg[3]);
-      reg[0] = _mm256_add_epi64(reg[0], reg[1]);
-      reg[0] = _mm256_srli_epi64(reg[0], 1);
-      reg[0] = _mm256_add_epi64(reg[0], reg[13]);
-
-      smulh48_avx(&reg[0], &reg[4], &reg[5], &reg[6], &reg[7], &reg[8], &reg[9], &reg[10], &reg[2], &reg[3]);
-      reg[0] = _mm256_add_epi64(reg[0], reg[14]);
-
-      _mm256_store_si256(&rej[i], reg[0]);
-    }
+  size_t i, k;
+  for (i = 0; i < NUM_GAUSSIANS; i++) {
+    __m256i x = _mm256_load_si256(&rej[i]);
+    __m256i r = _mm256_set1_epi64x(exp_coeffs[0]);
+    for (k = 1; k < 11; k++)
+      r = _mm256_add_epi64(smulh48c_avx(r, x), _mm256_set1_epi64x(exp_coeffs[k]));
+    _mm256_store_si256(&rej[i], r);
+  }
 }
 
 static const union {
