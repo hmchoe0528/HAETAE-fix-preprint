@@ -663,6 +663,23 @@ static inline void minmaxmask(int32_t *x, int32_t *y,
     *y = b ^ c;
 }
 
+/* sum_e/sum_o += round(re^2 / 2^16) + round(im^2 / 2^16) in 64 bits, for the
+   even and odd 32-bit lanes of re, im (same rounding as the scalar code) */
+static inline void sqabs_add64_avx(__m256i *sum_e, __m256i *sum_o,
+                                   const __m256i *re, const __m256i *im) {
+    const __m256i half = _mm256_set1_epi64x(1 << 15);
+    __m256i re_o = _mm256_srli_epi64(*re, 32), im_o = _mm256_srli_epi64(*im, 32);
+    __m256i t;
+    t = _mm256_add_epi64(_mm256_mul_epi32(*re, *re), half);
+    *sum_e = _mm256_add_epi64(*sum_e, _mm256_srli_epi64(t, 16));
+    t = _mm256_add_epi64(_mm256_mul_epi32(*im, *im), half);
+    *sum_e = _mm256_add_epi64(*sum_e, _mm256_srli_epi64(t, 16));
+    t = _mm256_add_epi64(_mm256_mul_epi32(re_o, re_o), half);
+    *sum_o = _mm256_add_epi64(*sum_o, _mm256_srli_epi64(t, 16));
+    t = _mm256_add_epi64(_mm256_mul_epi32(im_o, im_o), half);
+    *sum_o = _mm256_add_epi64(*sum_o, _mm256_srli_epi64(t, 16));
+}
+
 int64_t polyvecmk_sqsing_value(const polyvecm *s1, const polyveck *s2) {
     int32_t res = 0;
     poly_complex_fp32_16 input = {0};
@@ -671,6 +688,10 @@ int64_t polyvecmk_sqsing_value(const polyvecm *s1, const polyveck *s2) {
         __m256i vec[N/8];
         int32_t coeffs[N];
     } sum = {.coeffs={0}};
+    __m256i sum_e[N/8], sum_o[N/8];
+    const __m256i sat = _mm256_set1_epi64x(1 << 30);
+    for (size_t j = 0; j < N/8; j++)
+        sum_e[j] = sum_o[j] = _mm256_setzero_si256();
 
     for (size_t i = 0; i < M; ++i) {
         fft_init_and_bitrev(&input, &s1->vec[i]);
@@ -678,7 +699,7 @@ int64_t polyvecmk_sqsing_value(const polyvecm *s1, const polyveck *s2) {
 
         // cumulative sum
         for (size_t j = 0; j < N/8; j++) {
-            complex_fp_sqabs_add(&sum.vec[j], &input.real.vec[j], &input.imag.vec[j]);
+            sqabs_add64_avx(&sum_e[j], &sum_o[j], &input.real.vec[j], &input.imag.vec[j]);
         }
     }
 
@@ -688,8 +709,16 @@ int64_t polyvecmk_sqsing_value(const polyvecm *s1, const polyveck *s2) {
 
         // cumulative sum
         for (size_t j = 0; j < N/8; j++) {
-            complex_fp_sqabs_add(&sum.vec[j], &input.real.vec[j], &input.imag.vec[j]);
+            sqabs_add64_avx(&sum_e[j], &sum_o[j], &input.real.vec[j], &input.imag.vec[j]);
         }
+    }
+
+    // saturate at 2^30 (= 2^14 in value): no 32-bit overflow, and a saturated
+    // slot alone exceeds the acceptance threshold
+    for (size_t j = 0; j < N/8; j++) {
+        __m256i e = _mm256_blendv_epi8(sum_e[j], sat, _mm256_cmpgt_epi64(sum_e[j], sat));
+        __m256i o = _mm256_blendv_epi8(sum_o[j], sat, _mm256_cmpgt_epi64(sum_o[j], sat));
+        sum.vec[j] = _mm256_blend_epi32(e, _mm256_slli_epi64(o, 32), 0xaa);
     }
 
     // compute max m
@@ -707,12 +736,16 @@ int64_t polyvecmk_sqsing_value(const polyvecm *s1, const polyveck *s2) {
         int32_t tmp = bestm[i];
         minmax(&min, &tmp);
     }
-    // multiply all but the minimum by N mod TAU
+    // weight TAU for all entries but exactly one minimal entry, which gets
+    // N mod TAU (the first one in case of ties)
+    uint32_t used = 0;
     for (size_t i = 0; i < N / TAU + 1; i++) {
-        int32_t fac = ((min - bestm[i]) >> 31); // all-ones if bestm[i] != min
-        fac =
-            (fac & (TAU)) ^
-            ((~fac) & (N % TAU)); // fac = N%TAU for all != min and TAU for min
+        uint32_t d = (uint32_t)bestm[i] ^ (uint32_t)min;
+        uint32_t is_min = 1 ^ ((d | (0u - d)) >> 31); // 1 iff bestm[i] == min
+        uint32_t pick = is_min & (used ^ 1);          // 1 only for the first one
+        uint32_t mask = 0u - pick;                    // all-ones iff pick
+        used |= is_min;
+        int32_t fac = (int32_t)((mask & (N % TAU)) | (~mask & TAU));
         bestm[i] +=
             0x10200;     // add 1 for the "1 poly" in S, and prepare rounding
         bestm[i] >>= 10; // round off 10 bits

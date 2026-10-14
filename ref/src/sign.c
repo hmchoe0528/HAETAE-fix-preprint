@@ -87,7 +87,8 @@ reject:
   polyveck_sub(&s2, &s2, &b0);
 
   int64_t squared_singular_value = polyvecmk_sk_singular_value(&s1, &s2);
-  if (squared_singular_value > HAETAE_GAMMA * HAETAE_GAMMA * HAETAE_N) {
+  if (squared_singular_value >
+      HAETAE_GAMMA * HAETAE_GAMMA * HAETAE_N - HAETAE_SV_MARGIN) {
     goto reject;
   }
 #elif HAETAE_MODE == HAETAE_MODE5
@@ -100,7 +101,8 @@ reject:
   polyvecmk_expand_S(&s1, &s2, sigma, counter);
   counter += HAETAE_M + HAETAE_K;
   int64_t squared_singular_value = polyvecmk_sk_singular_value(&s1, &s2);
-  if (squared_singular_value > HAETAE_GAMMA * HAETAE_GAMMA * HAETAE_N) {
+  if (squared_singular_value >
+      HAETAE_GAMMA * HAETAE_GAMMA * HAETAE_N - HAETAE_SV_MARGIN) {
     goto reject;
   }
 

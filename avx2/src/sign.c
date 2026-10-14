@@ -81,7 +81,7 @@ reject:
     polyveck_sub(&s2, &s2, &b0);
 
     int64_t squared_singular_value = polyvecmk_sqsing_value(&s1, &s2);
-    if (squared_singular_value > GAMMA * GAMMA * N) {
+    if (squared_singular_value > GAMMA * GAMMA * N - HAETAE_SV_MARGIN) {
         goto reject;
     }
 #else
@@ -94,7 +94,7 @@ reject:
     polyvecmk_uniform_eta(&s1, &s2, sigma, counter);
     counter += M + K;
     int64_t squared_singular_value = polyvecmk_sqsing_value(&s1, &s2);
-    if (squared_singular_value > GAMMA * GAMMA * N) {
+    if (squared_singular_value > GAMMA * GAMMA * N - HAETAE_SV_MARGIN) {
         goto reject;
     }
 

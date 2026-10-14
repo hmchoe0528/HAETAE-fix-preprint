@@ -497,17 +497,24 @@ static inline void minmaxmask(int32_t *x, int32_t *y,
  *
  * Specification: Implements @[KS X 123456, Algorithm 42, skSingularValue]
  **************************************************/
+#define SV_SAT (1 << 30)
+static inline int64_t sqabs64(const complex_fp32_16 x) {
+  return (((int64_t)x.real * x.real + (1 << 15)) >> 16) +
+         (((int64_t)x.imag * x.imag + (1 << 15)) >> 16);
+}
+
 int64_t polyvecmk_sk_singular_value(const polyvecm *s1, const polyveck *s2) {
   int32_t res = 0;
   complex_fp32_16 input[FFT_N] = {0};
   int32_t sum[HAETAE_N] = {0}, bestm[HAETAE_N / HAETAE_TAU + 1] = {0}, min = 0;
+  int64_t sum64[HAETAE_N] = {0};
 
   for (size_t i = 0; i < HAETAE_M; ++i) {
     fft_init_and_bitrev(input, &s1->vec[i]);
     fft(input);
     // cumulative sum
     for (size_t j = 0; j < HAETAE_N; j++) {
-      sum[j] += complex_fp_sqabs(input[j]);
+      sum64[j] += sqabs64(input[j]);
     }
   }
 
@@ -517,8 +524,15 @@ int64_t polyvecmk_sk_singular_value(const polyvecm *s1, const polyveck *s2) {
 
     // cumulative sum
     for (size_t j = 0; j < HAETAE_N; j++) {
-      sum[j] += complex_fp_sqabs(input[j]);
+      sum64[j] += sqabs64(input[j]);
     }
+  }
+
+  // saturate at 2^30 (= 2^14 in value): no 32-bit overflow, and a saturated
+  // slot alone exceeds the acceptance threshold
+  for (size_t j = 0; j < HAETAE_N; j++) {
+    int64_t over = ((int64_t)SV_SAT - sum64[j]) >> 63; // all-ones if > SV_SAT
+    sum[j] = (int32_t)((sum64[j] & ~over) | ((int64_t)SV_SAT & over));
   }
 
   // compute max m
@@ -536,14 +550,17 @@ int64_t polyvecmk_sk_singular_value(const polyvecm *s1, const polyveck *s2) {
     int32_t tmp = bestm[i];
     minmax(&min, &tmp);
   }
-  // multiply all but the minimum by HAETAE_N mod HAETAE_TAU
+  // weight HAETAE_TAU for all entries but exactly one minimal entry, which
+  // gets HAETAE_N mod HAETAE_TAU (the first one in case of ties)
+  uint32_t used = 0;
   for (size_t i = 0; i < HAETAE_N / HAETAE_TAU + 1; i++) {
-    int32_t fac =
-        ((min - bestm[i]) >>
-         31); // all-ones if bestm[i] != min (TODO: impl specific behaviour)
-    fac = (fac & (HAETAE_TAU)) ^
-          ((~fac) & (HAETAE_N % HAETAE_TAU)); // fac = HAETAE_TAU for all != min
-                                              // and N%HAETAE_TAU for min
+    uint32_t d = (uint32_t)bestm[i] ^ (uint32_t)min;
+    uint32_t is_min = 1 ^ ((d | (0u - d)) >> 31); // 1 iff bestm[i] == min
+    uint32_t pick = is_min & (used ^ 1);          // 1 only for the first one
+    uint32_t mask = 0u - pick;                    // all-ones iff pick
+    used |= is_min;
+    int32_t fac = (int32_t)((mask & (HAETAE_N % HAETAE_TAU)) |
+                            (~mask & HAETAE_TAU));
     bestm[i] += 0x10200; // add 1 for the "1 poly" in S, and prepare rounding
     bestm[i] >>= 10;     // round off 10 bits
     bestm[i] *= fac;

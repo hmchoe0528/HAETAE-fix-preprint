@@ -86,6 +86,13 @@
 
 #endif // HAETAE_MODE
 
+// key-generation margin on the singular value
+#if HAETAE_MODE == HAETAE_MODE5
+#define HAETAE_SV_MARGIN 160
+#else
+#define HAETAE_SV_MARGIN 0
+#endif
+
 #define HAETAE_HALF_ALPHA_HINT (HAETAE_ALPHA_HINT >> 1) // ALPHA / 2
 
 #define HAETAE_B0SQ ((uint64_t)(HAETAE_B0 * HAETAE_B0))

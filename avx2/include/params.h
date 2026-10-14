@@ -108,6 +108,13 @@
 #define POLYVECK_BYTES (K * N * sizeof(int32_t))
 #define POLYVECL_BYTES (L * N * sizeof(int32_t))
 
+// key-generation margin on the singular value
+#if HAETAE_MODE == 5
+#define HAETAE_SV_MARGIN 160
+#else
+#define HAETAE_SV_MARGIN 0
+#endif
+
 #define CRYPTO_PUBLICKEYBYTES (SEEDBYTES + K * POLYQ_PACKEDBYTES)                                      // seed + b
 #define CRYPTO_SECRETKEYBYTES (CRYPTO_PUBLICKEYBYTES + M * POLYETA_PACKEDBYTES + K * POLY2ETA_PACKEDBYTES + SEEDBYTES)  // pk + s + K
 
