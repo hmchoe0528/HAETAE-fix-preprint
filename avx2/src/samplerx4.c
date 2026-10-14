@@ -189,24 +189,64 @@ static void preprocessing_x4(__m256i *rlo, __m256i *rhi, __m256i *sqr, __m256i *
   }
 }
 
-/* x = #{k : CDT[k] <= rnd} = CDTLEN - #{k : rnd < CDT[k]} for the 83-bit
-   rnd = (rhi, rlo); written to r (overwriting rlo) */
+/* x = #{k : CDT[k] <= rnd} for the 83-bit rnd = (rhi, rlo); written to r
+   (overwriting rlo). With nb = [rlo >= clo] (no borrow in rlo - clo),
+   CDT[k] <= rnd iff chi <= rhi - 1 + nb.
+   k < CDTHILEN: rhi - 1 + nb and chi lie in [-1, 2^19), so this comparison is
+   done in the low 32-bit lanes (the high lanes are discarded at the end).
+   k >= CDTHILEN: chi = 2^19 - 1 >= rhi, so the count is 0 if rhi < chi and
+   the number of k with nb = 1 if rhi = chi.
+   The table is expanded once per call as clo - 1 (sign bit flipped, for the
+   unsigned comparison; no entry has clo = 0) and chi - 1, so that "r > entry"
+   gives "r >= value". Each of the first CDTHILEN entries is processed
+   together with a later one, and two vectors share the loaded entries: the
+   64-bit comparisons run on a single port, the other operations on several. */
+#if NUM_GAUSSIANS % 2
+#error "sample_gauss83_x4 processes the vectors in pairs"
+#endif
+#if CDTLEN < 2 * CDTHILEN
+#error "sample_gauss83_x4 pairs each of the first CDTHILEN entries with a later one"
+#endif
+static inline __m256i gauss83_finish(const __m256i n, const __m256i e, const __m256i rhi) {
+  const __m256i allhi = _mm256_set1_epi64x(0x7FFFF);
+  const __m256i lo32 = _mm256_set1_epi64x(0xFFFFFFFF);
+  // e counts only if rhi = 2^19 - 1
+  return _mm256_add_epi64(_mm256_and_si256(n, lo32), _mm256_and_si256(e, _mm256_cmpeq_epi64(allhi, rhi)));
+}
 static void sample_gauss83_x4(__m256i *r, const __m256i *rhi_v) {
   size_t i, k;
   const __m256i sgn = _mm256_set1_epi64x((int64_t)1 << 63);
-  const __m256i allhi = _mm256_set1_epi64x(0x7FFFF);
-  for (i = 0; i < NUM_GAUSSIANS; i++) {
-    __m256i rlo = _mm256_xor_si256(_mm256_load_si256(&r[i]), sgn); // for unsigned compare
-    __m256i rhi = _mm256_load_si256(&rhi_v[i]);
-    __m256i c = _mm256_setzero_si256();
-    for (k = 0; k < CDTLEN; k++) {
-      __m256i chi = k < CDTHILEN ? _mm256_set1_epi64x(CDT83_HI[k]) : allhi;
-      __m256i clo = _mm256_xor_si256(_mm256_set1_epi64x((int64_t)CDT83_LO[k]), sgn);
-      __m256i lt = _mm256_or_si256(_mm256_cmpgt_epi64(chi, rhi),
-                                   _mm256_and_si256(_mm256_cmpeq_epi64(chi, rhi), _mm256_cmpgt_epi64(clo, rlo)));
-      c = _mm256_sub_epi64(c, lt); // lt is all-ones when rnd < CDT[k]
+  const __m256i one = _mm256_set1_epi64x(1);
+  __m256i lo[CDTLEN], hi[CDTHILEN];
+  for (k = 0; k < CDTLEN; k++)
+    lo[k] = _mm256_set1_epi64x((int64_t)(CDT83_LO[k] ^ ((uint64_t)1 << 63)) - 1);
+  for (k = 0; k < CDTHILEN; k++)
+    hi[k] = _mm256_set1_epi64x((int64_t)CDT83_HI[k] - 1);
+  for (i = 0; i < NUM_GAUSSIANS; i += 2) {
+    const __m256i rlo0 = _mm256_xor_si256(_mm256_load_si256(&r[i]), sgn);
+    const __m256i rlo1 = _mm256_xor_si256(_mm256_load_si256(&r[i + 1]), sgn);
+    const __m256i rhi0 = _mm256_load_si256(&rhi_v[i]);
+    const __m256i rhi1 = _mm256_load_si256(&rhi_v[i + 1]);
+    const __m256i rm0 = _mm256_sub_epi64(rhi0, one), rm1 = _mm256_sub_epi64(rhi1, one);
+    __m256i n0 = _mm256_setzero_si256(), e0 = _mm256_setzero_si256();
+    __m256i n1 = _mm256_setzero_si256(), e1 = _mm256_setzero_si256();
+    for (k = 0; k < CDTHILEN; k++) {
+      const __m256i a = lo[k], b = hi[k], c = lo[CDTHILEN + k];
+      // nb is all-ones (-1) if there is no borrow: rm - nb = rhi - 1 + [no borrow].
+      // The subtraction is done in 32-bit lanes (the upper one is discarded):
+      // gcc turns the 64-bit subtraction of a mask into a slower blend.
+      const __m256i nb0 = _mm256_cmpgt_epi64(rlo0, a), nb1 = _mm256_cmpgt_epi64(rlo1, a);
+      n0 = _mm256_sub_epi32(n0, _mm256_cmpgt_epi32(_mm256_sub_epi32(rm0, nb0), b));
+      n1 = _mm256_sub_epi32(n1, _mm256_cmpgt_epi32(_mm256_sub_epi32(rm1, nb1), b));
+      e0 = _mm256_sub_epi64(e0, _mm256_cmpgt_epi64(rlo0, c));
+      e1 = _mm256_sub_epi64(e1, _mm256_cmpgt_epi64(rlo1, c));
     }
-    _mm256_store_si256(&r[i], _mm256_sub_epi64(_mm256_set1_epi64x(CDTLEN), c));
+    for (k = 2 * CDTHILEN; k < CDTLEN; k++) {
+      e0 = _mm256_sub_epi64(e0, _mm256_cmpgt_epi64(rlo0, lo[k]));
+      e1 = _mm256_sub_epi64(e1, _mm256_cmpgt_epi64(rlo1, lo[k]));
+    }
+    _mm256_store_si256(&r[i], gauss83_finish(n0, e0, rhi0));
+    _mm256_store_si256(&r[i + 1], gauss83_finish(n1, e1, rhi1));
   }
 }
 
