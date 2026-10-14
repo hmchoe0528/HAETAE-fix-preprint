@@ -136,3 +136,51 @@ void fixpoint_add(fp96_76 *xy, const fp96_76 *x, const fp96_76 *y) {
     xy->limb48[0] = x->limb48[0] + y->limb48[0];
     xy->limb48[1] = x->limb48[1] + y->limb48[1];
 }
+
+// ---- rescaled Newton inverse square root -------------------------------
+// Computes w = 2^(INVSQRT_SHIFT/2) / sqrt(2*xhalf) with all iterates O(1),
+// so that every intermediate keeps ~76 bits of *relative* precision.
+#if HAETAE_MODE == 2
+static const fp96_76 invsqrt_start = {.limb48 = {0x1a0823cc4a40ULL, 0xd0e31deULL}};
+#elif HAETAE_MODE == 3
+static const fp96_76 invsqrt_start = {.limb48 = {0xcdae3040dde9ULL, 0x1552f6e9ULL}};
+#elif HAETAE_MODE == 5
+static const fp96_76 invsqrt_start = {.limb48 = {0xe6b96d27883dULL, 0x134a3563ULL}};
+#endif
+
+static void fixpoint_square_rnd(fp96_76 *sqx, const fp96_76 *x) {
+  uint64_t tmp[2];
+  sq48(&sqx->limb48[0], x->limb48[0]);
+  sqx->limb48[0] += 1ULL << 47;
+  sqx->limb48[0] >>= 48;
+  sqx->limb48[0] += sqx->limb48[1];
+  mul48(tmp, x->limb48[0], x->limb48[1]);
+  sqx->limb48[0] += tmp[0] << 1;
+  sqx->limb48[1] = tmp[1] << 1;
+  sqx->limb48[0] += 1ULL << 27;
+  sqx->limb48[0] >>= 28;
+  sqx->limb48[0] += (sqx->limb48[1] << 20) & ((1ULL << 48) - 1);
+  sqx->limb48[1] >>= 28;
+  sq64(tmp, x->limb48[1]);
+  sqx->limb48[0] += (tmp[0] << 20) & ((1ULL << 48) - 1);
+  sqx->limb48[1] += (tmp[0] >> 28) + (tmp[1] << 36);
+  renormalize(sqx);
+}
+
+void fixpoint_newton_invsqrt_scaled(fp96_76 *w, const fp96_76 *x) {
+  fp96_76 xs, tmp, tmp2;
+  const unsigned s = INVSQRT_SHIFT + 1;
+  // xs = round(x / 2^(INVSQRT_SHIFT + 1)): the halved and rescaled input, one rounding
+  xs.limb48[0] = (x->limb48[0] + (1ULL << (s - 1))) >> s;
+  xs.limb48[0] += (x->limb48[1] << (48 - s)) & ((1ULL << 48) - 1);
+  xs.limb48[1] = x->limb48[1] >> s;
+  renormalize(&xs);
+
+  *w = invsqrt_start;
+  for (int i = 0; i < 7; i++) {
+    fixpoint_square_rnd(&tmp, w);          // w^2
+    fixpoint_mul(&tmp2, &xs, &tmp);        // xs * w^2
+    fixpoint_sub_from_threehalves(&tmp2);  // 3/2 - xs * w^2
+    fixpoint_unsigned_signed_mul(w, &tmp2);
+  }
+}

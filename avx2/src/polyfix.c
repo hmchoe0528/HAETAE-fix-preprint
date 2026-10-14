@@ -422,16 +422,11 @@ uint16_t polyfixveclk_sample_hyperball(polyfixvecl *y1, polyfixveck *y2, uint8_t
         ni += K + L;
 //#endif
 
-        // divide sqsum by 2 and approximate inverse square root
-        sqsum.limb48[0] += 1; // rounding
-        sqsum.limb48[0] >>= 1;
-        sqsum.limb48[0] += (sqsum.limb48[1] & 1) << 47;
-        sqsum.limb48[1] >>= 1;
-        sqsum.limb48[1] += sqsum.limb48[0] >> 48;
-        sqsum.limb48[0] &= (1ULL << 48) - 1;
-        fixpoint_newton_invsqrt(&invsqrt, &sqsum);
+        // approximate the inverse square root of sqsum / 2, rescaled (one rounding of the input)
+        fixpoint_newton_invsqrt_scaled(&invsqrt, &sqsum);
         fixpoint_mul_high(&sqsum, &invsqrt,
-                          (uint64_t)(B0 * LN + SQNM / 2) << (28 - 13));
+                          (uint64_t)(B0 * LN + SQNM / 2)
+                              << (28 - 13 - INVSQRT_SHIFT / 2));
 
         for (i = 0; i < L; i++)
             for (j = 0; j < N; j++)
