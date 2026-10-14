@@ -6,52 +6,122 @@
 #include <stdint.h>
 #include <immintrin.h>
 
-#define GAUSS_RAND (72 + 16 + 48)
+#define GAUSS_RAND (72 + 83 + 48)
 #define GAUSS_RAND_BYTES ((GAUSS_RAND + 7) / 8)
 #define NUM_GAUSSIANS 278 // ca 80% require up to 272 Gaussian samples
 #define POLY_HYPERBALL_BUFLEN_4X (GAUSS_RAND_BYTES * NUM_GAUSSIANS + N / 8)
 #define POLY_HYPERBALL_NBLOCKS_4X ((POLY_HYPERBALL_BUFLEN_4X + STREAM256_BLOCKBYTES - 1) / STREAM256_BLOCKBYTES)
 
 
-#define CDTLEN 64
-static const union {
-    __m256i vec[(CDTLEN+7)/8 * 4];
-    uint32_t arr[CDTLEN*4];
-} CDT_avx = {
-    .arr = {
- 3266,  6520,  3266,  6520,  3266,  6520,  3266,  6520, 
- 9748, 12938,  9748, 12938,  9748, 12938,  9748, 12938, 
-16079, 19159, 16079, 19159, 16079, 19159, 16079, 19159, 
-22168, 25096, 22168, 25096, 22168, 25096, 22168, 25096, 
-27934, 30674, 27934, 30674, 27934, 30674, 27934, 30674, 
-33309, 35833, 33309, 35833, 33309, 35833, 33309, 35833, 
-38241, 40531, 38241, 40531, 38241, 40531, 38241, 40531, 
-42698, 44742, 42698, 44742, 42698, 44742, 42698, 44742, 
-46663, 48460, 46663, 48460, 46663, 48460, 46663, 48460, 
-50135, 51690, 50135, 51690, 50135, 51690, 50135, 51690, 
-53128, 54454, 53128, 54454, 53128, 54454, 53128, 54454, 
-55670, 56781, 55670, 56781, 55670, 56781, 55670, 56781, 
-57794, 58712, 57794, 58712, 57794, 58712, 57794, 58712, 
-59541, 60287, 59541, 60287, 59541, 60287, 59541, 60287, 
-60956, 61554, 60956, 61554, 60956, 61554, 60956, 61554, 
-62085, 62556, 62085, 62556, 62085, 62556, 62085, 62556, 
-62972, 63337, 62972, 63337, 62972, 63337, 62972, 63337, 
-63657, 63936, 63657, 63936, 63657, 63936, 63657, 63936, 
-64178, 64388, 64178, 64388, 64178, 64388, 64178, 64388, 
-64569, 64724, 64569, 64724, 64569, 64724, 64569, 64724, 
-64857, 64970, 64857, 64970, 64857, 64970, 64857, 64970, 
-65066, 65148, 65066, 65148, 65066, 65148, 65066, 65148, 
-65216, 65273, 65216, 65273, 65216, 65273, 65216, 65273, 
-65321, 65361, 65321, 65361, 65321, 65361, 65321, 65361, 
-65394, 65422, 65394, 65422, 65394, 65422, 65394, 65422, 
-65444, 65463, 65444, 65463, 65444, 65463, 65444, 65463, 
-65478, 65490, 65478, 65490, 65478, 65490, 65478, 65490, 
-65500, 65508, 65500, 65508, 65500, 65508, 65500, 65508, 
-65514, 65519, 65514, 65519, 65514, 65519, 65514, 65519, 
-65523, 65527, 65523, 65527, 65523, 65527, 65523, 65527, 
-65529, 65531, 65529, 65531, 65529, 65531, 65529, 65531, 
-65533, 65534, 65533, 65534, 65533, 65534, 65533, 65534
-    }
+#define CDTLEN 166
+#define CDTHILEN 76
+/* the (83,166)-CDT of sampler.c, split into the upper 19 and lower 64 bits;
+   the upper bits of entries CDTHILEN.. are all ones */
+static const uint32_t CDT83_HI[CDTHILEN] = {
+    UINT32_C(0x063a5), UINT32_C(0x0c718), UINT32_C(0x129f6), UINT32_C(0x18bdf),
+    UINT32_C(0x1ec73), UINT32_C(0x24b59), UINT32_C(0x2a83a), UINT32_C(0x302c6),
+    UINT32_C(0x35ab6), UINT32_C(0x3afc7), UINT32_C(0x401be), UINT32_C(0x4506a),
+    UINT32_C(0x49ba1), UINT32_C(0x4e343), UINT32_C(0x52736), UINT32_C(0x5676c),
+    UINT32_C(0x5a3dc), UINT32_C(0x5dc86), UINT32_C(0x61172), UINT32_C(0x642ad),
+    UINT32_C(0x6704c), UINT32_C(0x69a68), UINT32_C(0x6c120), UINT32_C(0x6e496),
+    UINT32_C(0x704ef), UINT32_C(0x72255), UINT32_C(0x73cf1), UINT32_C(0x754f0),
+    UINT32_C(0x76a7c), UINT32_C(0x77dc4), UINT32_C(0x78ef2), UINT32_C(0x79e32),
+    UINT32_C(0x7abaf), UINT32_C(0x7b78f), UINT32_C(0x7c1fb), UINT32_C(0x7cb17),
+    UINT32_C(0x7d304), UINT32_C(0x7d9e4), UINT32_C(0x7dfd4), UINT32_C(0x7e4f0),
+    UINT32_C(0x7e950), UINT32_C(0x7ed0d), UINT32_C(0x7f03b), UINT32_C(0x7f2ec),
+    UINT32_C(0x7f531), UINT32_C(0x7f71a), UINT32_C(0x7f8b3), UINT32_C(0x7fa08),
+    UINT32_C(0x7fb24), UINT32_C(0x7fc0e), UINT32_C(0x7fccf), UINT32_C(0x7fd6e),
+    UINT32_C(0x7fdf0), UINT32_C(0x7fe5a), UINT32_C(0x7feaf), UINT32_C(0x7fef5),
+    UINT32_C(0x7ff2c), UINT32_C(0x7ff59), UINT32_C(0x7ff7d), UINT32_C(0x7ff99),
+    UINT32_C(0x7ffb0), UINT32_C(0x7ffc2), UINT32_C(0x7ffd0), UINT32_C(0x7ffdb),
+    UINT32_C(0x7ffe3), UINT32_C(0x7ffea), UINT32_C(0x7ffef), UINT32_C(0x7fff3),
+    UINT32_C(0x7fff6), UINT32_C(0x7fff8), UINT32_C(0x7fffa), UINT32_C(0x7fffb),
+    UINT32_C(0x7fffd), UINT32_C(0x7fffd), UINT32_C(0x7fffe), UINT32_C(0x7fffe),
+};
+static const uint64_t CDT83_LO[CDTLEN] = {
+    UINT64_C(0x0aa572bc88db1e28), UINT64_C(0x4f3820e69064b2ee),
+    UINT64_C(0xd68dc44dd1418704), UINT64_C(0x6587a04d9b97b1dd),
+    UINT64_C(0x9b843ce0a65d0050), UINT64_C(0x02b62cb869003e7d),
+    UINT64_C(0x0d44f194f8bf43c6), UINT64_C(0xfaa0c7acb211b4db),
+    UINT64_C(0xa11387f7f524be80), UINT64_C(0x18526ca6f2ceb77f),
+    UINT64_C(0x42a01a906b7dad17), UINT64_C(0x32e5337a1966b9a7),
+    UINT64_C(0x6f00f7ac9735f58a), UINT64_C(0x0e6c48f40642ba60),
+    UINT64_C(0xb6192fa1afb5e4ec), UINT64_C(0x7339dba8ffc2fcf5),
+    UINT64_C(0x7746cbe1ac90c9eb), UINT64_C(0xb83004341d78466f),
+    UINT64_C(0x781dcca572bb3d8a), UINT64_C(0xb880376cc82a5384),
+    UINT64_C(0x9c68a5c477dfecb9), UINT64_C(0xbe45ceb02a25fef3),
+    UINT64_C(0x7d1a8ccd208dbaa1), UINT64_C(0x452c002b9085e7db),
+    UINT64_C(0xd7ef361c5551378d), UINT64_C(0x96b4ff49d9e5a8bb),
+    UINT64_C(0xd337c94ede732d83), UINT64_C(0x28c75b8d3fe83c38),
+    UINT64_C(0xe05d7bd130fe20e0), UINT64_C(0x6170e60b76d85108),
+    UINT64_C(0xb0e59892414901ff), UINT64_C(0xff05cf70b911f3de),
+    UINT64_C(0x4501460fdfd508c9), UINT64_C(0xf20b1303a2a54906),
+    UINT64_C(0xa7d3badbeb04b20c), UINT64_C(0x05ce666b741b666d),
+    UINT64_C(0x826e689fded20430), UINT64_C(0x5155d1354fcf6ff6),
+    UINT64_C(0x55469226a1d318f6), UINT64_C(0x1c8d3820cfa9cabc),
+    UINT64_C(0xe68d83bbf700fc40), UINT64_C(0xb1152d8944042803),
+    UINT64_C(0x4c1e741aabe53700), UINT64_C(0x72b94c56e0f9a967),
+    UINT64_C(0xe7e5a80a79e4539c), UINT64_C(0x9641c5d11feb4d12),
+    UINT64_C(0xb18b71598b73dde0), UINT64_C(0xd9112fb5a7904d7e),
+    UINT64_C(0x3a4f57cbefabc820), UINT64_C(0xb314025fd5022976),
+    UINT64_C(0xf2a2b228aab1981b), UINT64_C(0x996ce1e60378cd98),
+    UINT64_C(0x570ec64b38e3ca90), UINT64_C(0x0657269615dcd7c6),
+    UINT64_C(0xc7360038bdc85312), UINT64_C(0x167fa02a57a8ae1a),
+    UINT64_C(0xe380fab2ea9b2bef), UINT64_C(0xa36e6abd6509b5a2),
+    UINT64_C(0x62bfcf1d6ba81c37), UINT64_C(0xd4946e8bf96caa93),
+    UINT64_C(0x603e6262ea8cda2d), UINT64_C(0x2d18c8b333ae9203),
+    UINT64_C(0x2ccdedb5a7718d61), UINT64_C(0x24333ecab8497c0a),
+    UINT64_C(0xb2e06eb33bf2b7d9), UINT64_C(0x59a5f6c550dfe7e2),
+    UINT64_C(0x800548f3927f906e), UINT64_C(0x78cac146b573bc40),
+    UINT64_C(0x85e6dadec4b6aff1), UINT64_C(0xdba17dfa17def8ec),
+    UINT64_C(0xa33f84d06ce20a93), UINT64_C(0xfd2fe967c5186746),
+    UINT64_C(0x02d37ecd7e9b180f), UINT64_C(0xc7efafa8bd33f0bb),
+    UINT64_C(0x5bda826341e791cc), UINT64_C(0xca6c1c6ce045599f),
+    UINT64_C(0x1cc02c0faa9a526e), UINT64_C(0x59d002901a4a4e52),
+    UINT64_C(0x86ecbd139ce07540), UINT64_C(0xa81f9f15ffb47f4c),
+    UINT64_C(0xc075b17481687af0), UINT64_C(0xd23ad13e68301c65),
+    UINT64_C(0xdf27955fae1c84cb), UINT64_C(0xe884cdb07368c266),
+    UINT64_C(0xef46d4f897fc83f6), UINT64_C(0xf4227e46663ec049),
+    UINT64_C(0xf79d091c1b5aff07), UINT64_C(0xfa183c533c3890a6),
+    UINT64_C(0xfbdb8a602066b0f2), UINT64_C(0xfd1af06df3db86b7),
+    UINT64_C(0xfdfc1a818587e2aa), UINT64_C(0xfe9a37a348ac2a93),
+    UINT64_C(0xff08d0797970dbfe), UINT64_C(0xff55df73fd7a00bc),
+    UINT64_C(0xff8b5aa573bca5ce), UINT64_C(0xffb053c109f51681),
+    UINT64_C(0xffc9c9bd39a036ec), UINT64_C(0xffdb40bd4ee1f846),
+    UINT64_C(0xffe72fa859b20a4a), UINT64_C(0xffef4edda93d266d),
+    UINT64_C(0xfff4d07a9fb0d4e0), UINT64_C(0xfff88868ef31b1cc),
+    UINT64_C(0xfffb08c16a3f5f0c), UINT64_C(0xfffcb5d30be5cabf),
+    UINT64_C(0xfffdd43465d95fe6), UINT64_C(0xfffe929a538ad2fa),
+    UINT64_C(0xffff10b1c2119732), UINT64_C(0xffff63df8795a2c9),
+    UINT64_C(0xffff9a87a0a9f2af), UINT64_C(0xffffbe4df6f0f4a9),
+    UINT64_C(0xffffd5a10f204910), UINT64_C(0xffffe4c6f1668b32),
+    UINT64_C(0xffffee939680bfaf), UINT64_C(0xfffff4e4216290db),
+    UINT64_C(0xfffff8f1c044613e), UINT64_C(0xfffffb892dc2b174),
+    UINT64_C(0xfffffd2fb4188608), UINT64_C(0xfffffe3bc0a56eba),
+    UINT64_C(0xfffffee523b218c6), UINT64_C(0xffffff4fc31097e3),
+    UINT64_C(0xffffff929d76dbeb), UINT64_C(0xffffffbc5e7c0350),
+    UINT64_C(0xffffffd6586c6684), UINT64_C(0xffffffe6716865f7),
+    UINT64_C(0xfffffff0613c76e2), UINT64_C(0xfffffff67d62ab64),
+    UINT64_C(0xfffffffa3b6664c0), UINT64_C(0xfffffffc83e13d66),
+    UINT64_C(0xfffffffde713ef71), UINT64_C(0xfffffffebe18936f),
+    UINT64_C(0xffffffff3fbfc997), UINT64_C(0xffffffff8d9fa29a),
+    UINT64_C(0xffffffffbc372590), UINT64_C(0xffffffffd7fb7dfd),
+    UINT64_C(0xffffffffe87747f9), UINT64_C(0xfffffffff2368b89),
+    UINT64_C(0xfffffffff7f44d88), UINT64_C(0xfffffffffb52a49b),
+    UINT64_C(0xfffffffffd4a9ffb), UINT64_C(0xfffffffffe700579),
+    UINT64_C(0xffffffffff1a287f), UINT64_C(0xffffffffff7c6f06),
+    UINT64_C(0xffffffffffb4fa99), UINT64_C(0xffffffffffd56300),
+    UINT64_C(0xffffffffffe7e364), UINT64_C(0xfffffffffff268d7),
+    UINT64_C(0xfffffffffff85e8e), UINT64_C(0xfffffffffffbbb6f),
+    UINT64_C(0xfffffffffffd9f49), UINT64_C(0xfffffffffffeae2c),
+    UINT64_C(0xffffffffffff453d), UINT64_C(0xffffffffffff9928),
+    UINT64_C(0xffffffffffffc797), UINT64_C(0xffffffffffffe12f),
+    UINT64_C(0xffffffffffffef3c), UINT64_C(0xfffffffffffff6eb),
+    UINT64_C(0xfffffffffffffb1b), UINT64_C(0xfffffffffffffd60),
+    UINT64_C(0xfffffffffffffe9a), UINT64_C(0xffffffffffffff43),
+    UINT64_C(0xffffffffffffff9e), UINT64_C(0xffffffffffffffce),
+    UINT64_C(0xffffffffffffffe7), UINT64_C(0xfffffffffffffff4),
+    UINT64_C(0xfffffffffffffffb), UINT64_C(0xfffffffffffffffe),
 };
 
 static const union {
@@ -88,269 +158,56 @@ static const union {
   }};
 
 
-//static void preprocessing_x4(sample_candidates.vec, sqr.vec, rejection.vec, &outbuf.vec[4]); // first four vectors are just signs
-static void preprocessing_x4(__m256i *sc, __m256i *sqr, __m256i *rej, const __m256i *buf)
+
+/* 64 bits starting at byte offset off of each of the four interleaved
+   streams (8-byte chunks, lane i in the i-th 64-bit element) */
+static inline __m256i load_bytes64_x4(const __m256i *buf, size_t off) {
+  size_t q = off >> 3;
+  int s = (int)(off & 7) * 8;
+  __m256i lo = _mm256_load_si256(&buf[q]);
+  if (s == 0)
+    return lo;
+  return _mm256_or_si256(_mm256_srl_epi64(lo, _mm_cvtsi32_si128(s)),
+                         _mm256_sll_epi64(_mm256_load_si256(&buf[q + 1]), _mm_cvtsi32_si128(64 - s)));
+}
+
+/* splits each 26-byte record as in sample_gauss_sigma76: 83-bit CDT
+   randomness (rlo, rhi), 48-bit rejection randomness, 72-bit y noise */
+static void preprocessing_x4(__m256i *rlo, __m256i *rhi, __m256i *sqr, __m256i *rej, const __m256i *buf)
 {
-  size_t i,j;
-  __m256i reg[16];
-
-  reg[7] = _mm256_load_si256(&mask72_avx.vec[0]); // 48 bit mask
-  reg[8] = _mm256_load_si256(&mask72_avx.vec[1]); // 24 bit mask
-  reg[9] = _mm256_load_si256(&mask72_avx.vec[2]); // 16 bit mask
-
-  j = 0;
-  for (i = 0; i < NUM_GAUSSIANS; i++)
-  {
-    reg[0] = _mm256_load_si256(&buf[j++]);
-    reg[1] = _mm256_load_si256(&buf[j++]);
-    reg[2] = _mm256_load_si256(&buf[j]);
-
-    // reg[3] = cdt out
-    // reg[4] = rej out
-    // reg[5:6] = fill out
-
-    // c = cdt randomness byte
-    // r = rejection randomness byte
-    // f = filling randomness byte
-    switch (i%8)
-    {
-      case 0:
-        // reg[0]: rrrrrrcc
-        // reg[1]: ffffffff
-        // reg[2]: xxxxxxxf
-        reg[3] = _mm256_and_si256(reg[0], reg[9]); // mask 16 bit
-        reg[4] = _mm256_srli_epi64(reg[0], 16);
-        reg[5] = _mm256_and_si256(reg[1], reg[7]); // mask 48 bit
-        reg[6] = _mm256_srli_epi64(reg[1], 48);
-        reg[10] = _mm256_slli_epi64(reg[2], 16);
-        reg[6] = _mm256_or_si256(reg[6], reg[10]);
-        reg[6] = _mm256_and_si256(reg[6], reg[8]); // mask 24 bit
-        break;
-
-      case 1:
-        // reg[0]: rrrrrccx
-        // reg[1]: fffffffr
-        // reg[2]: xxxxxxff
-        reg[3] = _mm256_srli_epi64(reg[0], 8);
-        reg[3] = _mm256_and_si256(reg[3], reg[9]); // mask 16 bit
-        reg[4] = _mm256_srli_epi64(reg[0], 24);
-        reg[10] = _mm256_slli_epi64(reg[1], 40);
-        reg[4] = _mm256_or_si256(reg[4], reg[10]);
-        reg[4] = _mm256_and_si256(reg[4], reg[7]); // mask 48 bit
-        reg[5] = _mm256_srli_epi64(reg[1], 8);
-        reg[5] = _mm256_and_si256(reg[5], reg[7]); // mask 48 bit
-        reg[6] = _mm256_srli_epi64(reg[1], 56);
-        reg[10] = _mm256_slli_epi64(reg[2], 8);
-        reg[6] = _mm256_or_si256(reg[6], reg[10]);
-        reg[6] = _mm256_and_si256(reg[6], reg[8]); // mask 24 bit
-        break;
-
-      case 2:
-        // reg[0]: rrrrccxx
-        // reg[1]: ffffffrr
-        // reg[2]: xxxxxfff
-        reg[3] = _mm256_srli_epi64(reg[0], 16);
-        reg[3] = _mm256_and_si256(reg[3], reg[9]); // mask 16 bit
-        reg[4] = _mm256_srli_epi64(reg[0], 32);
-        reg[10] = _mm256_slli_epi64(reg[1], 32);
-        reg[4] = _mm256_or_si256(reg[4], reg[10]);
-        reg[4] = _mm256_and_si256(reg[4], reg[7]); // mask 48 bit
-        reg[5] = _mm256_srli_epi64(reg[1], 16);
-        reg[6] = _mm256_and_si256(reg[2], reg[8]); // mask 24 bit
-        break;
-
-      case 3:
-        // reg[0]: rrrccxxx
-        // reg[1]: fffffrrr
-        // reg[2]: xxxxffff
-        reg[3] = _mm256_srli_epi64(reg[0], 24);
-        reg[3] = _mm256_and_si256(reg[3], reg[9]); // mask 16 bit
-        reg[4] = _mm256_srli_epi64(reg[0], 40);
-        reg[10] = _mm256_slli_epi64(reg[1], 24);
-        reg[4] = _mm256_or_si256(reg[4], reg[10]);
-        reg[4] = _mm256_and_si256(reg[4], reg[7]); // mask 48 bit
-        reg[5] = _mm256_srli_epi64(reg[1], 24);
-        reg[10] = _mm256_slli_epi64(reg[2], 40);
-        reg[5] = _mm256_or_si256(reg[5], reg[10]);
-        reg[5] = _mm256_and_si256(reg[5], reg[7]); // mask 48 bit
-        reg[6] = _mm256_srli_epi64(reg[2], 8);
-        reg[6] = _mm256_and_si256(reg[6], reg[8]); // mask 24 bit
-        break;
-
-      case 4:
-        // reg[0]: rrccxxxx
-        // reg[1]: ffffrrrr
-        // reg[2]: xxxfffff
-        reg[3] = _mm256_srli_epi64(reg[0], 32);
-        reg[3] = _mm256_and_si256(reg[3], reg[9]); // mask 16 bit
-        reg[4] = _mm256_srli_epi64(reg[0], 48);
-        reg[10] = _mm256_slli_epi64(reg[1], 16);
-        reg[4] = _mm256_or_si256(reg[4], reg[10]);
-        reg[4] = _mm256_and_si256(reg[4], reg[7]); // mask 48 bit
-        reg[5] = _mm256_srli_epi64(reg[1], 32);
-        reg[10] = _mm256_slli_epi64(reg[2], 32);
-        reg[5] = _mm256_or_si256(reg[5], reg[10]);
-        reg[5] = _mm256_and_si256(reg[5], reg[7]); // mask 48 bit
-        reg[6] = _mm256_srli_epi64(reg[2], 16);
-        reg[6] = _mm256_and_si256(reg[6], reg[8]); // mask 24 bit
-        break;
-
-      case 5:
-        // reg[0]: rccxxxxx
-        // reg[1]: fffrrrrr
-        // reg[2]: xxffffff
-        reg[3] = _mm256_srli_epi64(reg[0], 40);
-        reg[3] = _mm256_and_si256(reg[3], reg[9]); // mask 16 bit
-        reg[4] = _mm256_srli_epi64(reg[0], 56);
-        reg[10] = _mm256_slli_epi64(reg[1], 8);
-        reg[4] = _mm256_or_si256(reg[4], reg[10]);
-        reg[4] = _mm256_and_si256(reg[4], reg[7]); // mask 48 bit
-        reg[5] = _mm256_srli_epi64(reg[1], 40);
-        reg[10] = _mm256_slli_epi64(reg[2], 24);
-        reg[5] = _mm256_or_si256(reg[5], reg[10]);
-        reg[5] = _mm256_and_si256(reg[5], reg[7]); // mask 48 bit
-        reg[6] = _mm256_srli_epi64(reg[2], 24);
-        reg[6] = _mm256_and_si256(reg[6], reg[8]); // mask 24 bit
-        break;
-
-      case 6:
-        // reg[0]: ccxxxxxx
-        // reg[1]: ffrrrrrr
-        // reg[2]: xfffffff
-        reg[3] = _mm256_srli_epi64(reg[0], 48);
-        reg[3] = _mm256_and_si256(reg[3], reg[9]); // mask 16 bit
-        reg[4] = _mm256_and_si256(reg[1], reg[7]); // mask 48 bit
-        reg[5] = _mm256_srli_epi64(reg[1], 48);
-        reg[10] = _mm256_slli_epi64(reg[2], 16);
-        reg[5] = _mm256_or_si256(reg[5], reg[10]);
-        reg[5] = _mm256_and_si256(reg[5], reg[7]); // mask 48 bit
-        reg[6] = _mm256_srli_epi64(reg[2], 32);
-        reg[6] = _mm256_and_si256(reg[6], reg[8]); // mask 24 bit
-        break;
-
-      default:
-      case 7:
-        // reg[0]: cxxxxxxx
-        // reg[1]: frrrrrrc
-        // reg[2]: ffffffff
-        reg[3] = _mm256_srli_epi64(reg[0], 56);
-        reg[10] = _mm256_slli_epi64(reg[1], 8);
-        reg[3] = _mm256_or_si256(reg[3], reg[10]);
-        reg[3] = _mm256_and_si256(reg[3], reg[9]); // mask 16 bit
-        reg[4] = _mm256_srli_epi64(reg[1], 8);
-        reg[4] = _mm256_and_si256(reg[4], reg[7]); // mask 48 bit
-        reg[5] = _mm256_srli_epi64(reg[1], 56);
-        reg[10] = _mm256_slli_epi64(reg[2], 8);
-        reg[5] = _mm256_or_si256(reg[5], reg[10]);
-        reg[5] = _mm256_and_si256(reg[5], reg[7]); // mask 48 bit
-        reg[6] = _mm256_srli_epi64(reg[2], 40);
-        reg[6] = _mm256_and_si256(reg[6], reg[8]); // mask 24 bit
-        j += 1;
-        break;
-    }
-    // duplicate CDT randomness
-    reg[10] = _mm256_slli_epi64(reg[3], 32);
-    reg[3] = _mm256_or_si256(reg[3], reg[10]);
-
-    _mm256_store_si256(&sc[i], reg[3]);
-    _mm256_store_si256(&rej[i], reg[4]);
-    _mm256_store_si256(&sqr[2*i+0], reg[5]);
-    _mm256_store_si256(&sqr[2*i+1], reg[6]);
+  size_t i;
+  const __m256i m19 = _mm256_set1_epi64x(0x7FFFF);
+  const __m256i m24 = _mm256_set1_epi64x((1 << 24) - 1);
+  const __m256i m48 = _mm256_set1_epi64x((1LL << 48) - 1);
+  for (i = 0; i < NUM_GAUSSIANS; i++) {
+    size_t off = GAUSS_RAND_BYTES * i;
+    _mm256_store_si256(&rlo[i], load_bytes64_x4(buf, off));
+    _mm256_store_si256(&rhi[i], _mm256_and_si256(load_bytes64_x4(buf, off + 8), m19));
+    _mm256_store_si256(&rej[i], _mm256_and_si256(load_bytes64_x4(buf, off + 11), m48));
+    _mm256_store_si256(&sqr[2 * i + 0], _mm256_and_si256(load_bytes64_x4(buf, off + 17), m48));
+    _mm256_store_si256(&sqr[2 * i + 1], _mm256_and_si256(load_bytes64_x4(buf, off + 23), m24));
   }
 }
 
-// samples 4x NUM_GAUSSIANS derivates from the CDT distribution
-static void sample_gauss16_x4(__m256i *r) {
-    size_t i,j;
-    __m256i sum[NUM_GAUSSIANS];
-    __m256i reg[16];
-
-    reg[0]  = _mm256_load_si256(&mask_avx.vec[0]);
-    reg[1]  = _mm256_load_si256(&mask_avx.vec[1]);
-    reg[15]  = _mm256_load_si256(&zero_avx.vec);
-    
-
-    // first part: load 11 comparison values, compare everything
-    for (i = 0; i < 11; i++) {
-      reg[i] = _mm256_load_si256(&CDT_avx.vec[i]);
+/* x = #{k : CDT[k] <= rnd} = CDTLEN - #{k : rnd < CDT[k]} for the 83-bit
+   rnd = (rhi, rlo); written to r (overwriting rlo) */
+static void sample_gauss83_x4(__m256i *r, const __m256i *rhi_v) {
+  size_t i, k;
+  const __m256i sgn = _mm256_set1_epi64x((int64_t)1 << 63);
+  const __m256i allhi = _mm256_set1_epi64x(0x7FFFF);
+  for (i = 0; i < NUM_GAUSSIANS; i++) {
+    __m256i rlo = _mm256_xor_si256(_mm256_load_si256(&r[i]), sgn); // for unsigned compare
+    __m256i rhi = _mm256_load_si256(&rhi_v[i]);
+    __m256i c = _mm256_setzero_si256();
+    for (k = 0; k < CDTLEN; k++) {
+      __m256i chi = k < CDTHILEN ? _mm256_set1_epi64x(CDT83_HI[k]) : allhi;
+      __m256i clo = _mm256_xor_si256(_mm256_set1_epi64x((int64_t)CDT83_LO[k]), sgn);
+      __m256i lt = _mm256_or_si256(_mm256_cmpgt_epi64(chi, rhi),
+                                   _mm256_and_si256(_mm256_cmpeq_epi64(chi, rhi), _mm256_cmpgt_epi64(clo, rlo)));
+      c = _mm256_sub_epi64(c, lt); // lt is all-ones when rnd < CDT[k]
     }
-    reg[11] = _mm256_load_si256(&zero_avx.vec);
-
-    // iterate over whole input buffer
-    for (i = 0; i < NUM_GAUSSIANS; i++) {
-      // load
-      reg[12] = _mm256_load_si256(&r[i]);
-
-      // compare with redundant CDT
-      reg[13] = _mm256_cmpgt_epi32(reg[12], reg[0]);
-      for (j = 1; j < 11; j++) {
-          reg[14] = _mm256_cmpgt_epi32(reg[12], reg[j]);
-          reg[13] = _mm256_add_epi32(reg[14], reg[13]);
-      }
-
-      // store
-      _mm256_store_si256(&sum[i], reg[13]);
-    }
-
-
-
-
-
-    // second part: load 11 comparison values, compare everything
-    for (i = 0; i < 11; i++) {
-      reg[i] = _mm256_load_si256(&CDT_avx.vec[i+11]);
-    }
-
-    // iterate over whole input buffer
-    for (i = 0; i < NUM_GAUSSIANS; i++) {
-      // load
-      reg[12] = _mm256_load_si256(&r[i]);
-      reg[13] = _mm256_load_si256(&sum[i]); // load intermediate sum
-
-      // compare with redundant CDT
-      for (j = 0; j < 11; j++) {
-          reg[14] = _mm256_cmpgt_epi32(reg[12], reg[j]);
-          reg[13] = _mm256_add_epi32(reg[14], reg[13]);
-      }
-
-      // store
-      _mm256_store_si256(&sum[i], reg[13]);
-    }
-
-
-
-
-
-    // third part: load 10 comparison values, compare everything
-    for (i = 0; i < 10; i++) {
-      reg[i] = _mm256_load_si256(&CDT_avx.vec[i+22]);
-    }
-
-    // iterate over whole input buffer
-    for (i = 0; i < NUM_GAUSSIANS; i++) {
-      // load
-      reg[12] = _mm256_load_si256(&r[i]);
-      reg[13] = _mm256_load_si256(&sum[i]); // load intermediate sum
-
-      // compare with redundant CDT
-      for (j = 0; j < 10; j++) {
-          reg[14] = _mm256_cmpgt_epi32(reg[12], reg[j]);
-          reg[13] = _mm256_add_epi32(reg[14], reg[13]);
-      }
-
-      // sum up both intermediates
-      reg[14] = _mm256_srli_epi64(reg[13], 32);
-      reg[13] = _mm256_add_epi32(reg[13], reg[14]);
-
-      // map to positive
-      reg[13] = _mm256_sub_epi32(reg[15], reg[13]);
-
-      // only select the lower 32 bit of each 64-bit value (remove redundancy)
-      reg[13] = _mm256_blend_epi32(reg[13], reg[11], 0xaa);
-
-      // store
-      _mm256_store_si256(&r[i], reg[13]);
-    }
+    _mm256_store_si256(&r[i], _mm256_sub_epi64(_mm256_set1_epi64x(CDTLEN), c));
+  }
 }
 
 static void sample_candidates_x4(__m256i *sc, __m256i *sqr, __m256i *rej) {
@@ -410,15 +267,16 @@ static void sample_candidates_x4(__m256i *sc, __m256i *sqr, __m256i *rej) {
 
     // round the candidate
     //reg[1]
+    // r = ((y_lo >> 15) + 1) >> 1 + (y_hi << 32), no overflow for x >= 128
     reg[1] = _mm256_srli_epi64(reg[1], 15);
-    reg[2] = _mm256_slli_epi64(reg[2], 33);
-    reg[1] = _mm256_or_si256(reg[1], reg[2]);
     reg[1] = _mm256_add_epi64(reg[1], reg[15]); // add 1
     reg[1] = _mm256_srli_epi64(reg[1], 1);
+    reg[2] = _mm256_slli_epi64(reg[2], 32);
+    reg[1] = _mm256_add_epi64(reg[1], reg[2]);
 
     // construct rejection value (exp_in := sqr - ((x*x) << 68))
     //reg[5]
-    reg[0] = _mm256_mullo_epi16(reg[0], reg[0]); // this is faster, and the sc value is <= 64
+    reg[0] = _mm256_mullo_epi16(reg[0], reg[0]); // x <= 166, so x^2 < 2^16
     reg[6] = _mm256_slli_epi64(reg[0], 68-48);
     reg[5] = _mm256_sub_epi64(reg[4], reg[6]);
     reg[5] = _mm256_slli_epi64(reg[5], 20);
@@ -662,6 +520,7 @@ void sample_gauss_N_4x(uint64_t *r0, uint64_t *r1, uint64_t *r2, uint64_t *r3,
     ALIGNED_INT64(NUM_GAUSSIANS * 4) sample_candidates;
     ALIGNED_INT64(NUM_GAUSSIANS * 4) exp;
     ALIGNED_INT64(NUM_GAUSSIANS * 4) rejection;
+    ALIGNED_INT64(NUM_GAUSSIANS * 4) cdt_hi;
     ALIGNED_INT64(NUM_GAUSSIANS * 8) sqr;
 #ifndef HAETAE_USE_AES
     keccakx4_state state;
@@ -721,10 +580,10 @@ void sample_gauss_N_4x(uint64_t *r0, uint64_t *r1, uint64_t *r2, uint64_t *r3,
     }
 
     // step 0: write CDT randomness into sample_candidates, 72 bit randomness into sqr, and rejection randomness into rejection
-    preprocessing_x4(sample_candidates.vec, sqr.vec, rejection.vec, &outbuf.vec[4]); // first four vectors are just signs
+    preprocessing_x4(sample_candidates.vec, cdt_hi.vec, sqr.vec, rejection.vec, &outbuf.vec[4]); // first four vectors are just signs
 
     // step 1: sample from CDT distribution, store all results
-    sample_gauss16_x4(sample_candidates.vec); 
+    sample_gauss83_x4(sample_candidates.vec, cdt_hi.vec);
 
     // step 2: construct the sample candidates, compute sqr and input to exp approximation
     sample_candidates_x4(sample_candidates.vec, sqr.vec, exp.vec);
@@ -746,49 +605,17 @@ void sample_gauss_N_4x(uint64_t *r0, uint64_t *r1, uint64_t *r2, uint64_t *r3,
     ctr2 = len.arr[2] > 0 ? len2-len.arr[2] : len2;
     ctr3 = len.arr[3] > 0 ? len3-len.arr[3] : len3;
 
-    // copy remaining bytes
+    // copy the remaining bytes of each stream (byte t of lane l is at
+    // (t / 8) * 32 + 8 * l + t % 8 in the interleaved output)
     bytecnt = POLY_HYPERBALL_NBLOCKS_4X * STREAM256_BLOCKBYTES - N/8 - NUM_GAUSSIANS * GAUSS_RAND_BYTES;
-    if (ctr0 < len0)
     {
-      uint8_t *bptr = &outbuf.coeffs[bytecnt + NUM_GAUSSIANS * GAUSS_RAND_BYTES + N/8];
-      for (i = 0; i < bytecnt; i++)
-      {
-        outbuf2[0].coeffs[i] = *bptr++;
-        if ((i+1)%8 == 0) {
-          bptr += 3 * 8; // jump over the next vectors
-        }
-      }
-    }
-    if (ctr1 < len1)
-    {
-      uint8_t *bptr = &outbuf.coeffs[bytecnt + NUM_GAUSSIANS * GAUSS_RAND_BYTES + N/8 + 8];
-      for (i = 0; i < bytecnt; i++)
-      {
-        outbuf2[1].coeffs[i] = *bptr++;
-        if ((i+1)%8 == 0) {
-          bptr += 3 * 8; // jump over the next vectors
-        }
-      }
-    }
-    if (ctr2 < len2)
-    {
-      uint8_t *bptr = &outbuf.coeffs[bytecnt + NUM_GAUSSIANS * GAUSS_RAND_BYTES + N/8 + 16];
-      for (i = 0; i < bytecnt; i++)
-      {
-        outbuf2[2].coeffs[i] = *bptr++;
-        if ((i+1)%8 == 0) {
-          bptr += 3 * 8; // jump over the next vectors
-        }
-      }
-    }
-    if (ctr3 < len3)
-    {
-      uint8_t *bptr = &outbuf.coeffs[bytecnt + NUM_GAUSSIANS * GAUSS_RAND_BYTES + N/8 + 24];
-      for (i = 0; i < bytecnt; i++)
-      {
-        outbuf2[3].coeffs[i] = *bptr++;
-        if ((i+1)%8 == 0) {
-          bptr += 3 * 8; // jump over the next vectors
+      const size_t lens[4] = {len0, len1, len2, len3}, ctrs[4] = {ctr0, ctr1, ctr2, ctr3};
+      for (size_t l = 0; l < 4; l++) {
+        if (ctrs[l] >= lens[l])
+          continue;
+        for (i = 0; i < bytecnt; i++) {
+          size_t t = N/8 + NUM_GAUSSIANS * GAUSS_RAND_BYTES + i;
+          outbuf2[l].coeffs[i] = outbuf.coeffs[(t / 8) * 32 + 8 * l + t % 8];
         }
       }
     }
