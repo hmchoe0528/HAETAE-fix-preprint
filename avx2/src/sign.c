@@ -241,8 +241,9 @@ reject:
     polyfixfixveck_sub(&z2tmp, &z2tmp, &y2);
 
     // reject if norm(2z-y) < B and b' = 0
+    // reject also on the boundary (closed ball, as in the hyperball sampler)
     reject2 =
-        (polyfixveclk_sqnorm2(&z1tmp, &z2tmp) - (uint64_t)B0SQ * LN * LN) >> 63;
+        (polyfixveclk_sqnorm2(&z1tmp, &z2tmp) - (uint64_t)B0SQ * LN * LN - 1) >> 63;
     reject2 &= 1;
     reject2 &= (b & 0x2) >> 1;
 
