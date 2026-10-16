@@ -1,0 +1,83 @@
+# Rounding the Security in HAETAE's Hyperball Sampler
+
+Hyeongmin Choe (University of Luxembourg) and Julien Devevey (ANSSI). Code accompanying the preprint of October 2026; shared for discussion, please do not redistribute.
+
+The reference and AVX2 implementations of HAETAE with the six changes of the paper, their tests, the scripts behind the numerical claims, and the logs behind the timings.
+
+| path | content |
+|---|---|
+| `ref/`, `avx2/` | the public reference v1.1.2 and the AVX2 release of 2024-07-04, with the changes |
+| `baselines/` | the public releases, unmodified (sources below) |
+| `tools/check.sh`, `tools/kat/`, `tools/tests/` | functional tests |
+| `tools/artifact.sh`, `tools/perf/` | the measurements of the paper ([`tools/perf/README.md`](tools/perf/README.md)) |
+| `scripts/` | numerical checks |
+| `results/` | the logs behind the numbers of the paper |
+
+## Sources and licenses
+
+All releases were downloaded from the HAETAE website, <https://kpqc.cryptolab.co.kr/haetae>, which links to the archives on Google Drive.
+
+| directory | release | archive (link of the website) | taken from the archive |
+|---|---|---|---|
+| `baselines/haetae-1.1.2-ref` | reference v1.1.2 | [HAETAE-1.1.2](https://drive.google.com/uc?export=download&id=1rgVckJYPws-dJSDSDC3jxK299p3FLHeI) | `reference_implementation/`, `LICENSE` |
+| `baselines/haetae-1.2.0-ref` | reference v1.2.0 | [HAETAE-1.2.0](https://drive.google.com/open?id=1pW6YS1wZ1gm8Neb8pY5EyYTkkdRIDmJ6&usp=drive_fs) | `reference_implementation/`, `LICENSE` |
+| `baselines/haetae-avx2-2024-07-04` | AVX2 release of 2024-07-04 | [HAETAE_implem_24.07.04_v3.0.zip](https://drive.usercontent.google.com/uc?id=12DavfQBx0bNyi0bjbgj7sFwAfz9k9wQD&export=download) | `implem/avx2/`, `implem/license.txt` (as `LICENSE`); the symbolic links of `avx2/` to `implem/ref/` are replaced by their targets |
+
+The code is under the MIT license of Team HAETAE (`LICENSE`, the file of v1.1.2; `avx2/license.txt`). Since `ref/` and `avx2/` are built on the public releases, they keep the names and texts of those releases: the symbol prefix `cryptolab_haetae_` (also in the Valgrind logs in `results/`), "Team HAETAE" in the licenses, and the README of `ref/` ("our official website"). These come with those releases and were left unchanged. `scripts/gen_galactics.sage` is not ours and not under that license: it is a Python 3 port of the polynomial generation script of the GALACTICS companion code (<https://github.com/espitau/GALACTICS>, which states no license); its header lists the changes.
+
+## Changes
+
+One commit each, in this order, after the commit that aligns the AVX2 release with the interface of v1.1.2 (context string, randomized signing, seeded key generation; not a change of the paper). Functions are in `ref/src`, `ref/include` and `avx2/src`, `avx2/include`; "as ref" means the same function in `avx2/`.
+
+| | Sec. | change | ref | avx2 | tests |
+|---|---|---|---|---|---|
+| Change 1 | 3.1 | degree-10 exponential with ceiling products | `approx_exp` (`sampler.c`), `smulh48` (`fixpoint.h`) | as ref; `approx_exp_4x`, `smulh48c_avx` (`samplerx4.c`) | `exp_avx_test.c` |
+| Change 2 | 3.2 | (83,166)-CDT with &le; counting | `CDT83_HI`, `CDT83_LO`, `sample_gauss83`, `sample_gauss_sigma76` (`sampler.c`) | as ref; the tables, `sample_gauss83_x4`, `preprocessing_x4`, `sample_candidates_x4` (`samplerx4.c`) | `sampler_avx_test.c`, `cdt_scalar_test.c`, `ct_cdt.sh` |
+| Change 3 | 3.4 | closed ball in the second rejection test | comparison with `HAETAE_B0SQ * HAETAE_LN * HAETAE_LN - 1` (`crypto_sign_signature_internal`, `sign.c`) | comparison with `B0SQ * LN * LN - 1` (`sign.c`) | known-answer tests |
+| Change 4 | 3.3/3.4 | full-precision Gaussian values in the scaling and the zero test | `sample_gauss_sigma76`, `sample_gauss`, `sample_gauss_N` (`sampler.c`), `fixpoint_mul_rnd13` (`fixpoint.c`), `polyfixveclk_sample_hyperball` (`polyfix.c`) | as ref; `sample_candidates_x4`, `sample_gauss_N_4x` (`samplerx4.c`), `mul_rnd13_avx` (`polyfix.c`) | `hyperball_test.c` |
+| Change 5 | 3.4 | rescaled Newton inverse square root | `fixpoint_newton_invsqrt_scaled`, `fixpoint_square_rnd` (`fixpoint.c`), its call in `polyfixveclk_sample_hyperball` (`polyfix.c`) | as ref | `newton_test.c`, `newton_check.py` |
+| Change 6 | 4 | singular value: ties, 64-bit saturated accumulation, key-generation margin | `polyvecmk_sk_singular_value`, `sqabs64` (`polyvec.c`), `HAETAE_SV_MARGIN` (`params.h`, `crypto_sign_keypair_internal` in `sign.c`) | `polyvecmk_sqsing_value`, `sqabs_add64_avx` (`polyvec.c`), `HAETAE_SV_MARGIN` as ref | `sv_test.c`, `sv_tie_repro.c`, `ct_sv_select.sh` |
+
+Three further commits change the speed only, not the output: the scalar CDT lookup counts the borrows of the tail (Sec. 6), the AVX2 CDT lookup compares two vectors per table entry (Sec. 6), and the full-precision scaling is vectorized in AVX2 (test `mulrnd_avx_test.c`). The tests are in `tools/tests/` and run by `tools/check.sh`.
+
+## Running
+
+Linux on x86_64 with AVX2 (Ubuntu: `sudo apt install -y build-essential clang git valgrind libssl-dev python3 python3-numpy linux-tools-common linux-tools-$(uname -r)`).
+
+```sh
+tools/check.sh            # known-answer tests, ref == avx2, the tests of the changes (200000 keys in the last test)
+tools/check.sh 2000       # the same with 2000 keys
+tools/artifact.sh quick   # all measurements of the paper, short pass (about 20 minutes; needs sudo)
+tools/artifact.sh         # the same in full (about 1 to 2 hours)
+```
+
+`tools/artifact.sh` writes `results/artifact-<date>[-quick]/`; its `SUMMARY.txt` lists each step as `ok`, `FAIL`, or `skip` (no AVX2 on the CPU) and ends with the tables of medians and ratios. The expected hashes of the known-answer tests (`tools/kat/expected-sha256.txt`) are those of the public v1.2.0. The linker warning about a missing `.note.GNU-stack` section comes from the assembly files of the AVX2 release and is harmless.
+
+Numerical checks, from the root of the repository: `python3 scripts/<name>.py`, `sage scripts/<name>.sage` (SageMath 10.9).
+
+| script | computes |
+|---|---|
+| `gen_galactics.sage` | the degree-10 polynomial of the exponential (output: `res_gen_galactics.txt`) |
+| `exp_poly_check.sage` | that polynomial against the exponential: the coefficients of `sampler.c`, and K, delta, K', and the effective precision of the ceiling evaluation |
+| `bounds_check.py` | the numbers of sampler calls, the required precision, the Rényi divergence of the CDT of `sampler.c`, discrete vs. rounded Gaussian, the key condition, the commitment min-entropy |
+| `cdt_search.py` | the search for the CDTs of the paper by dynamic programming; checks that the (83,166) result is the table of `sampler.c` |
+| `newton_bound.py` | the error bound of the rescaled Newton iteration and the resulting Rényi divergence |
+| `fftnorm2.py`, `fft_check.py` | the error of the fixed-point FFT and the bound Delta on the singular value; integer-exact emulation of `fft.c` against that bound |
+
+## Logs
+
+Intel Core i7-1265U (performance core at 1.8 GHz), Ubuntu 26.04, gcc 15.2, clang 21; Turbo Boost and SMT off, performance governor; core cycles from the performance counter.
+
+| log in `results/` | used for |
+|---|---|
+| `artifact-20261008-081926-69cb739/04-timing-*.txt`, `04-keygen-*.txt` | cycles of key generation, signing, verification (Table 3) |
+| `stack-20261015-072411.txt` | peak stack of key generation, signing, verification (Table 3; `tools/perf/stack.sh`) |
+| `artifact-20261008-081926-69cb739/05-sampler.txt` | cost of the Gaussian sampler per sample |
+| `artifact-20261008-081926-69cb739/03-constant-time.txt`, `03-valgrind.txt` | constant-time checks |
+| `artifact-20261008-081926-69cb739/01-kat.txt`, `02-equality.txt` | known-answer tests, ref == avx2, comparison with v1.2.0 |
+| `components-20261008-115612.txt` | components of the signing time (Figure 2) |
+| `cdtx4-20261007-134359.txt` | variants of the AVX2 CDT lookup (`tools/perf/cdtx4_variants.c`) |
+
+The logs were produced by an earlier version of the scripts in the repository in which the work was done; the commit hashes in them are from that repository. There, `229ef76` holds the two baselines, `f8cc3d1` the reference v1.1.2 and the AVX2 release aligned with it (here: `baselines/haetae-1.1.2-ref`, and `baselines/haetae-avx2-2024-07-04` with `tools/perf/avx2-aligned.diff`), `69cb739` the `ref/` and `avx2/` of this repository, apart from one comment in each `params.h`, and `5325fb8` exactly the `ref/` and `avx2/` of this repository.
+
+Valgrind reports nothing except in one build, which `SUMMARY.txt` therefore lists as failed: clang at `-Os` compiles the function `minmax` of the singular-value computation, unchanged from v1.1.2, to a branch on the sign. The default builds use `-O3`. In `03-constant-time.txt`, the first part lists the conditional branches of the compiled scalar CDT lookup; a branch "not on a loop counter" compares a table pointer with its end and does not depend on the input. The verdict is the Valgrind part.
