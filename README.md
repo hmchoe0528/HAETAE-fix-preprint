@@ -1,6 +1,6 @@
 # Rounding the Security in HAETAE's Hyperball Sampler
 
-Hyeongmin Choe (University of Luxembourg) and Julien Devevey (ANSSI). Code accompanying the preprint of October 2026; shared for discussion, please do not redistribute.
+Hyeongmin Choe (University of Luxembourg) and Julien Devevey (ANSSI). Code accompanying the preprint of October 2026, shared for discussion under the terms of [`LICENSE-PREPRINT.md`](LICENSE-PREPRINT.md): please do not redistribute.
 
 The reference and AVX2 implementations of HAETAE with the six changes of the paper, their tests, the scripts behind the numerical claims, and the logs behind the timings.
 
@@ -23,7 +23,7 @@ All releases were downloaded from the HAETAE website, <https://kpqc.cryptolab.co
 | `baselines/haetae-1.2.0-ref` | reference v1.2.0 | [HAETAE-1.2.0](https://drive.google.com/open?id=1pW6YS1wZ1gm8Neb8pY5EyYTkkdRIDmJ6&usp=drive_fs) | `reference_implementation/`, `LICENSE` |
 | `baselines/haetae-avx2-2024-07-04` | AVX2 release of 2024-07-04 | [HAETAE_implem_24.07.04_v3.0.zip](https://drive.usercontent.google.com/uc?id=12DavfQBx0bNyi0bjbgj7sFwAfz9k9wQD&export=download) | `implem/avx2/`, `implem/license.txt` (as `LICENSE`); the symbolic links of `avx2/` to `implem/ref/` are replaced by their targets |
 
-The code is under the MIT license of Team HAETAE (`LICENSE`, the file of v1.1.2; `avx2/license.txt`). Since `ref/` and `avx2/` are built on the public releases, they keep the names and texts of those releases: the symbol prefix `cryptolab_haetae_` (also in the Valgrind logs in `results/`), "Team HAETAE" in the licenses, and the README of `ref/` ("our official website"). These come with those releases and were left unchanged. `scripts/gen_galactics.sage` is not ours and not under that license: it is a Python 3 port of the polynomial generation script of the GALACTICS companion code (<https://github.com/espitau/GALACTICS>, which states no license); its header lists the changes.
+The public releases, and the parts of `ref/` and `avx2/` taken from them, are under the MIT license of Team HAETAE (`LICENSE`, the file of v1.1.2; `avx2/license.txt`); our modifications and additions are shared under the restricted terms of [`LICENSE-PREPRINT.md`](LICENSE-PREPRINT.md). Since `ref/` and `avx2/` are built on the public releases, they keep the names and texts of those releases: the symbol prefix `cryptolab_haetae_` (also in the Valgrind logs in `results/`), "Team HAETAE" in the licenses, and the README of `ref/` ("our official website"). These come with those releases and were left unchanged. `scripts/gen_galactics.sage` is not ours and not under that license: it is a Python 3 port of the polynomial generation script of the GALACTICS companion code (<https://github.com/espitau/GALACTICS>, which states no license); its header lists the changes.
 
 ## Changes
 
