@@ -1,9 +1,9 @@
 # Search for the (theta, w)-CDT of the half-Gaussian of parameter 16 that minimizes the
 # Renyi divergence of order 511, by dynamic programming over windows around the naive
-# table floor(2^theta * CDF(x)); compares the (83,166) result with ref/src/sampler.c.
+# table floor(2^theta * CDF(x)) (Table 2, Sec. 5.2); compares the (83,166) result with ref/src/sampler.c.
 # An entry may reach 2^theta before index w; the table then has fewer entries.
 # usage: python3 scripts/cdt_search.py [half-width of the windows, default 32]
-import os, re, sys
+import math, os, re, sys
 from decimal import Decimal, getcontext, ROUND_FLOOR
 getcontext().prec = 150
 a = 511
@@ -47,7 +47,7 @@ def table(name):
 hi, lo = table("CDT83_HI"), table("CDT83_LO")
 code = [((hi[i] if i < len(hi) else 2**19 - 1) << 64) + lo[i] for i in range(len(lo))]
 
-print(f"windows of half-width {delta}; theta, entries allowed, entries used, log2(R_511 - 1)")
+print(f"windows of half-width {delta}; theta, entries allowed, entries used, log2(R_511 - 1) (rounded up)")
 ok = True
 for theta, w in ((50, 166), (60, 166), (70, 166), (80, 166), (81, 166), (82, 166), (83, 164), (83, 165), (83, 166)):
     cdt, r = search(theta, w)
@@ -55,6 +55,6 @@ for theta, w in ((50, 166), (60, 166), (70, 166), (80, 166), (81, 166), (82, 166
     if (theta, w) == (83, 166):
         ok = cdt == code
         note = "   table of sampler.c: " + ("identical" if ok else "DIFFERENT")
-    print(f"  {theta}  {w}  {len(cdt)}  {r:.2f}{note}")
+    print(f"  {theta}  {w}  {len(cdt)}  {math.ceil(r * 1e4) / 1e4:.4f}{note}")
 print("ok" if ok else "FAIL")
 sys.exit(0 if ok else 1)

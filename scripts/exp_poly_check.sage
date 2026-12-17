@@ -1,13 +1,15 @@
 # The degree-10 polynomial of approx_exp against exp(-z) on [0, 333/512]:
 # the numbers of the paper for the ceiling polynomial evaluation (K, the
-# largest deficit f - P, delta, K', the effective precision).
+# largest deficit f - P, delta, K', and constraint 1 of Theorem 2; Sec. 5.1).
 #   1. the coefficients c_1..c_10 of ref/src/sampler.c are the output of
 #      gen_galactics.sage (res_gen_galactics.txt) rounded up to multiples of
 #      2^-48, and c_0 = 2^48 + delta with delta = 1
 #   2. K and the largest deficit of P (the polynomial with delta = 0), with
 #      300-bit arithmetic; the extrema of P/f - 1 are at the roots of P + P'
-#   3. K' of the theorem, and the ratio Horner(P_c, xi) / (2^48 exp(-xi/2^48))
-#      at random inputs xi, with the ceiling products of the code
+#   3. K' of the theorem, the precision K and the relative error delta of
+#      constraint 1 (input rounding and the reserved lowest bit included), and
+#      the ratio Horner(P_c, xi) / (2^48 exp(-xi/2^48)) at random inputs xi,
+#      with the ceiling products of the code
 # usage: sage scripts/exp_poly_check.sage [number of random inputs, default 200000]
 import os, re, sys
 
@@ -65,7 +67,11 @@ ok &= bool(u * 2^ETA <= DELTA)
 fmin = f(zmax)
 Kp = K - log(1 + (DELTA + 1 / (1 - F(zmax))) / (fmin * F(2)^(ETA - K)), 2)
 print("K' = %.2f   (f_min = %.3f, 1/(1 - z_max) = %.3f)" % (Kp, fmin, 1 / (1 - F(zmax))))
-print("effective precision = %.2f   (-log2(2^-K' + 2^-48/f_min + 2^-49))" % -log(F(2)^-Kp + F(2)^-ETA / fmin + F(2)^-49, 2))
+# constraint 1: input rounded to 2^-48 (factor exp(+-2^-49)), lowest bit of the uniform reserved (1 + 2^-48/f_min)
+Kc = -log((1 + F(2)^-Kp) * (1 + F(2)^-ETA / fmin) * exp(F(2)^-49) - 1, 2)
+dlt = (F(2)^-Kc + F(2)^-49) / (1 - F(2)^-49)
+print("constraint 1: eps = 2^-49, K = %.2f, delta = (2^-K + eps)/(1 - eps) = 2^%.2f   (rounded down / up)"
+      % (floor(100 * Kc) / 100, ceil(100 * log(dlt, 2)) / 100))
 
 def horner(xi):
     r = code[D]

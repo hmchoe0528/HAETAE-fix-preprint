@@ -27,6 +27,7 @@ The steps can also be run one by one:
 | `stack.sh [tree ...]` | peak stack of keygen / sign / verify by stack painting (`stack.c`, the counts of `bench.c`), static size and largest stack frames (trees as `bench.sh`; default: v1.1.2, v1.2.0, `avx2-aligned`, `current`) |
 | `bench_keygen.sh` | key generation only, 20000 keys |
 | `bench_cdtx4.sh` | candidate implementations of the AVX2 CDT step and instruction throughput probes; saves the compiled code |
+| `bench_ecd.sh` | signing iterations per signature, norm factor, and encoding acceptance, per key and in total (`ecd_count.c`); `KEYS` and `SIGS` set the counts |
 | `../tests/ct_cdt.sh` | constant-time checks of the scalar CDT lookup (static, and valgrind) |
 | `../tests/ct_sampler.sh` | valgrind with undefined inputs: samplers, inverse square root, scaling, singular value |
 

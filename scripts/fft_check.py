@@ -1,4 +1,4 @@
-# Exact integer emulation of ref/src/fft.c, checked against the bound of Lemma 7 (Sec. 4).
+# Exact integer emulation of ref/src/fft.c, checked against the bound of Lemma 9 (Sec. 6.1).
 import numpy as np, math, random
 n=256
 w=np.exp(-1j*np.pi*np.arange(256)/256)

@@ -1,4 +1,4 @@
-# Norm of the fixed-point FFT error of ref/src/fft.c and the resulting bound Delta of Lemma 7 (Sec. 4).
+# Norm of the fixed-point FFT error of ref/src/fft.c and the resulting bound Delta of Lemma 9 (Sec. 6.1).
 import numpy as np, math
 n=256
 w=np.exp(-1j*np.pi*np.arange(256)/256)

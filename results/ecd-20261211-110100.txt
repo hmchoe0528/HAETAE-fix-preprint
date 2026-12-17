@@ -1,0 +1,16 @@
+# Fri Dec 11 11:01:00 AM UTC 2026
+# cpu: 12th Gen Intel(R) Core(TM) i7-1265U
+# kernel: Linux 7.0.0-30-generic x86_64; compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0; core 2
+# current reference implementation; KEYS=1000 SIGS=1000
+mode2  n_hyper 6.0217  2(B/B')^d 5.9893  p_ecd 0.99461  (ecd rejects 5422)
+mode2  per-key n_hyper: mean 6.0218 sd 0.1670 min 5.3940 max 6.6840 (SE 0.0053)
+mode2  per-key p_ecd:   mean 0.99461 sd 0.00238 min 0.98717 max 1.00000
+mode2  (1000 keys x 1000 signatures)
+mode3  n_hyper 5.0196  2(B/B')^d 5.0024  p_ecd 0.99656  (ecd rejects 3455)
+mode3  per-key n_hyper: mean 5.0196 sd 0.1468 min 4.5860 max 5.5250 (SE 0.0046)
+mode3  per-key p_ecd:   mean 0.99656 sd 0.00179 min 0.98912 max 1.00000
+mode3  (1000 keys x 1000 signatures)
+mode5  n_hyper 6.0146  2(B/B')^d 6.0001  p_ecd 0.99759  (ecd rejects 2415)
+mode5  per-key n_hyper: mean 6.0146 sd 0.1697 min 5.4900 max 6.5550 (SE 0.0054)
+mode5  per-key p_ecd:   mean 0.99759 sd 0.00155 min 0.99108 max 1.00000
+mode5  (1000 keys x 1000 signatures)
