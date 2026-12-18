@@ -63,6 +63,7 @@ Numerical checks, from the root of the repository: `python3 scripts/<name>.py`, 
 | `exp_poly_check.sage` | that polynomial against the exponential: the coefficients of `sampler.c`, K, delta, K' (Theorem 3), and the precision of constraint 1 of Theorem 2 (Sec. 5.1) |
 | `cdt_search.py` | the search for the CDTs of Table 2 by dynamic programming (Sec. 5.2); checks that the (83,166) result is the table of `sampler.c` |
 | `fftnorm2.py`, `fft_check.py` | the error of the fixed-point FFT and the bound Delta on the singular value (Lemma 9); integer-exact emulation of `fft.c` against that bound |
+| `verify_paper_numbers.py` | all numerical claims of the paper, in the order of the paper, each compared with the printed value (exit code 0 iff no FAIL; inputs Delta from `fftnorm2.py` and K' from `exp_poly_check.sage`). The paper rounds each printed value in the safe direction (up for upper bounds, down for lower bounds), so recomputing a value from printed intermediate values may differ in the last digit; the script follows the unrounded chain |
 
 ## Logs
 

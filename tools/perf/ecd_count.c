@@ -8,7 +8,7 @@
 // which satisfy the identity  n_hyper = 2(B/B')^d / p_ecd  by construction, so the
 // three are measured consistently (unlike separate runs for n_hyper and p_ecd).
 // The analytic norm factor is 6.000 / 4.999 / 5.996 and the proven discrete upper
-// bound 6.0047 / 5.0022 / 6.0009 (Lemma 10, floored radii); compare the
+// bound 6.005 / 5.003 / 6.001 (Lemma 10, floored radii); compare the
 // empirical 2(B/B')^d against these. It also prints the per-key spread: the key
 // condition SV(s) <= gamma^2 n predicts n_hyper and p_ecd are key-independent.
 //
