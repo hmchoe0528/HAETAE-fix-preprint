@@ -30,6 +30,7 @@ The public releases, and the parts of `ref/` and `avx2/` taken from them, are un
 ## Changes
 
 One commit each, in this order, after the commit that aligns the AVX2 release with the interface of v1.1.2 (context string, randomized signing, seeded key generation; not a change of the paper). Functions are in `ref/src`, `ref/include` and `avx2/src`, `avx2/include`; "as ref" means the same function in `avx2/`.
+The commit messages give the section numbers of an earlier version of the paper; the Changes keep their numbers, and the table below gives the current sections.
 
 | | Sec. | change | ref | avx2 | tests |
 |---|---|---|---|---|---|
