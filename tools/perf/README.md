@@ -1,6 +1,6 @@
 # Measurements
 
-Linux on x86_64; nothing is installed on the machine if it is booted from an Ubuntu live USB ("Try Ubuntu").
+Linux on x86_64. To leave the machine unchanged, boot it from an Ubuntu live USB ("Try Ubuntu").
 
 ## Preparing a live session
 ```sh
@@ -11,11 +11,11 @@ A dpkg error at the end of `apt install` (kernel tools on a live session) can be
 
 ## Running
 ```sh
-tools/artifact.sh quick        # a short pass first (about 20 minutes)
+tools/artifact.sh quick        # a short pass first (about 20 minutes; needs sudo)
 tools/artifact.sh              # everything reported in the paper, about 1 to 2 hours
 ```
 `tools/artifact.sh` writes one directory `results/artifact-<date>[-quick]/` with the environment, the known-answer tests, the equality and constant-time checks, the timings, the peak stack, and a `SUMMARY.txt` with the pass/fail of each step and the table of medians and ratios.
-The steps can also be run one by one:
+The steps can also be run one by one. The tree `current` is the `ref/` and `avx2/` of this repository, and `avx2-aligned` is the AVX2 release of 2024-07-04 aligned with v1.1.2 (`avx2-aligned.diff`).
 
 | script | what it does |
 |---|---|
@@ -23,7 +23,7 @@ The steps can also be run one by one:
 | `sysinfo.sh` | frequency settings, power supply, and the frequency of the core under load |
 | `bench.sh [tree ...]` | cycles of keygen / sign / verify, ref and avx2, three parameter sets (trees: `current`, `avx2-aligned`, or a directory of `baselines/`; default: v1.1.2, `avx2-aligned`, `current`) |
 | `bench_sampler.sh` | per-sample cost of the scalar sampler and of the AVX2 sampler, CDT variants |
-| `bench_components.sh` | signing time of the five implementations split into randomness, CDT lookup, rest of the Gaussian sampler, scaling, rest (`sign_breakdown.c`) |
+| `bench_components.sh` | signing time of the five implementations (ref: v1.1.2, v1.2.0, `current`; avx2: the release of 2024-07-04, `current`) split into randomness, CDT lookup, rest of the Gaussian sampler, scaling, rest (`sign_breakdown.c`) |
 | `stack.sh [tree ...]` | peak stack of keygen / sign / verify by stack painting (`stack.c`, the counts of `bench.c`), static size and largest stack frames (trees as `bench.sh`; default: v1.1.2, v1.2.0, `avx2-aligned`, `current`) |
 | `bench_keygen.sh` | key generation only, 20000 keys |
 | `bench_cdtx4.sh` | candidate implementations of the AVX2 CDT step and instruction throughput probes; saves the compiled code |
