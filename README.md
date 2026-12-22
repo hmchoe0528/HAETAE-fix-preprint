@@ -1,10 +1,8 @@
 # Rounding the Security in HAETAE's Hyperball Sampler
+This repository provides code accompanying the paper [Rounding the Security in HAETAE's Hyperball Sampler](https://ia.cr/2026/3515), written by Hyeongmin Choe (University of Luxembourg) and Julien Devevey (ANSSI).
 
-Hyeongmin Choe (University of Luxembourg) and Julien Devevey (ANSSI).
-
-Code accompanying our paper of the same title. Sections, lemmas, tables, and figures below refer to that paper.
-
-The reference and AVX2 implementations of HAETAE with the six changes of the paper, their tests, the scripts behind the numerical claims, and the logs behind the timings.
+The repository consists of reference and AVX2 implementations of HAETAE with the six changes of the paper, their tests, the scripts behind the numerical claims, and the logs behind the numbers of the paper.
+Sections, lemmas, tables, and figures below refer to the paper.
 
 | path | content |
 |---|---|
@@ -25,12 +23,15 @@ All releases were downloaded from the HAETAE website, <https://kpqc.cryptolab.co
 | `baselines/haetae-1.2.0-ref` | reference v1.2.0 | [HAETAE-1.2.0](https://drive.google.com/open?id=1pW6YS1wZ1gm8Neb8pY5EyYTkkdRIDmJ6&usp=drive_fs) | `reference_implementation/`, `LICENSE` |
 | `baselines/haetae-avx2-2024-07-04` | AVX2 release of 2024-07-04 | [HAETAE_implem_24.07.04_v3.0.zip](https://drive.usercontent.google.com/uc?id=12DavfQBx0bNyi0bjbgj7sFwAfz9k9wQD&export=download) | `implem/avx2/`, `implem/license.txt` (as `LICENSE`); the symbolic links of `avx2/` to `implem/ref/` are replaced by their targets |
 
-The public releases, and the parts of `ref/` and `avx2/` taken from them, are under the MIT license of Team HAETAE (`LICENSE`, the file of v1.1.2; `avx2/license.txt`); our modifications and additions are under the same MIT license ([`LICENSE`](LICENSE)). Since `ref/` and `avx2/` are built on the public releases, they keep the names and texts of those releases: the symbol prefix `cryptolab_haetae_` (also in the Valgrind logs in `results/`), "Team HAETAE" in the licenses, and the README of `ref/` ("our official website"). These come with those releases and were left unchanged. `scripts/gen_galactics.sage` is not ours and not under that license: it is a Python 3 port of the polynomial generation script of the GALACTICS companion code (<https://github.com/espitau/GALACTICS>, which states no license); its header lists the changes.
+Everything except `scripts/gen_galactics.sage` is under the MIT license ([`LICENSE`](LICENSE), with `avx2/license.txt` for the AVX2 release): the public releases and the parts of `ref/` and `avx2/` taken from them are by Team HAETAE, and our modifications and additions are by us. Since `ref/` and `avx2/` are built on the public releases, they keep the names and texts of those releases, unchanged: the symbol prefix `cryptolab_haetae_` (also in the Valgrind logs in `results/`), "Team HAETAE" in the licenses, and the README of `ref/` ("our official website"). `scripts/gen_galactics.sage` is not ours and not under that license: it is a Python 3 port of the polynomial generation script of the GALACTICS companion code (<https://github.com/espitau/GALACTICS>, which states no license); its header lists the changes.
 
 ## Changes
 
-One commit each, in this order, after the commit that aligns the AVX2 release with the interface of v1.1.2 (context string, randomized signing, seeded key generation; not a change of the paper). Functions are in `ref/src`, `ref/include` and `avx2/src`, `avx2/include`; "as ref" means the same function in `avx2/`.
+Each of the six changes of the paper is one commit, Change 1 to Change 6 in this order (`2481b17` to `aac7445`).
+The commit `ee6bd6b` aligns the AVX2 release with the interface of v1.1.2 and is not a change of the paper.
+
 The commit messages give the section numbers of an earlier version of the paper; the Changes keep their numbers, and the table below gives the current sections.
+For each change, the table lists the functions it modifies in `ref/src`, `ref/include` and in `avx2/src`, `avx2/include`; "as ref" means that the change modifies the same functions in both `ref/` and `avx2/`.
 
 | | Sec. | change | ref | avx2 | tests |
 |---|---|---|---|---|---|
@@ -41,20 +42,22 @@ The commit messages give the section numbers of an earlier version of the paper;
 | Change 5 | 5.4 | rescaled Newton inverse square root | `fixpoint_newton_invsqrt_scaled`, `fixpoint_square_rnd` (`fixpoint.c`), its call in `polyfixveclk_sample_hyperball` (`polyfix.c`) | as ref | `newton_test.c`, `newton_check.py` |
 | Change 6 | 6.1 | singular value: ties, 64-bit saturated accumulation, key-generation margin | `polyvecmk_sk_singular_value`, `sqabs64` (`polyvec.c`), `HAETAE_SV_MARGIN` (`params.h`, `crypto_sign_keypair_internal` in `sign.c`) | `polyvecmk_sqsing_value`, `sqabs_add64_avx` (`polyvec.c`), `HAETAE_SV_MARGIN` as ref | `sv_test.c`, `sv_tie_repro.c`, `ct_sv_select.sh` |
 
-Three further commits change the speed only, not the output: the scalar CDT lookup counts the borrows of the tail (Sec. 7), the AVX2 CDT lookup compares two vectors per table entry (Sec. 7), and the full-precision scaling is vectorized in AVX2 (test `mulrnd_avx_test.c`). The tests are in `tools/tests/` and run by `tools/check.sh`.
+The tests are in `tools/tests/` and run by `tools/check.sh`.
+
+Three further commits speed up the code without changing its output (Sec. 7): the scalar CDT lookup counts the borrows of the tail (`1103b48`), the AVX2 CDT lookup compares two vectors per table entry (`4318384`), and the full-precision scaling is vectorized in AVX2 (`7899843`, tested by `mulrnd_avx_test.c`).
 
 ## Running
 
 Linux on x86_64 with AVX2 (Ubuntu: `sudo apt install -y build-essential clang git valgrind libssl-dev python3 python3-numpy linux-tools-common linux-tools-$(uname -r)`).
 
 ```sh
-tools/check.sh            # known-answer tests, ref == avx2, the tests of the changes (200000 keys in the last test)
+tools/check.sh            # known-answer tests, ref == avx2, the tests of the changes (200000 keys per parameter set in the singular-value tie test)
 tools/check.sh 2000       # the same with 2000 keys
 tools/artifact.sh quick   # all measurements of the paper, short pass (about 20 minutes; needs sudo)
 tools/artifact.sh         # the same in full (about 1 to 2 hours)
 ```
 
-`tools/artifact.sh` writes `results/artifact-<date>[-quick]/`; its `SUMMARY.txt` lists each step as `ok`, `FAIL`, or `skip` (no AVX2 on the CPU) and ends with the tables of medians and ratios. The expected hashes of the known-answer tests (`tools/kat/expected-sha256.txt`) are those of the public v1.2.0. The linker warning about a missing `.note.GNU-stack` section comes from the assembly files of the AVX2 release and is harmless.
+`tools/artifact.sh` writes `results/artifact-<date>[-quick]/`; its `SUMMARY.txt` lists each step as `ok`, `FAIL`, or `skip` (no AVX2 on the CPU) and ends with the tables of medians and ratios. The expected hashes of the known-answer tests (`tools/kat/expected-sha256.txt`) are those of the public v1.2.0, which `ref/` and `avx2/` reproduce (`01-kat.txt` in the table below). The linker warning about a missing `.note.GNU-stack` section comes from the assembly files of the AVX2 release and is harmless.
 
 Numerical checks, from the root of the repository: `python3 scripts/<name>.py`, `sage scripts/<name>.sage` (SageMath 10.9).
 
@@ -64,7 +67,7 @@ Numerical checks, from the root of the repository: `python3 scripts/<name>.py`, 
 | `exp_poly_check.sage` | that polynomial against the exponential: the coefficients of `sampler.c`, K, delta, K' (Theorem 3), and the precision of constraint 1 of Theorem 2 (Sec. 5.1) |
 | `cdt_search.py` | the search for the CDTs of Table 2 by dynamic programming (Sec. 5.2); checks that the (83,166) result is the table of `sampler.c` |
 | `fftnorm2.py`, `fft_check.py` | the error of the fixed-point FFT and the bound Delta on the singular value (Lemma 9); integer-exact emulation of `fft.c` against that bound |
-| `verify_paper_numbers.py` | all numerical claims of the paper, in the order of the paper, each compared with the printed value (exit code 0 iff no FAIL; inputs Delta from `fftnorm2.py` and K' from `exp_poly_check.sage`). The paper rounds each printed value in the safe direction (up for upper bounds, down for lower bounds), so recomputing a value from printed intermediate values may differ in the last digit; the script follows the unrounded chain |
+| `verify_paper_numbers.py` | all numerical claims of the paper, in the order of the paper, each compared with the printed value (exit code 0 iff no FAIL; the values of Delta and K' are taken from `fftnorm2.py` and `exp_poly_check.sage`). The paper rounds each printed value in the safe direction (up for upper bounds, down for lower bounds), so recomputing a value from printed intermediate values may differ in the last digit; the script follows the unrounded chain |
 
 ## Logs
 
@@ -81,9 +84,17 @@ Intel Core i7-1265U (performance core at 1.8 GHz), Ubuntu 26.04, gcc 15.2, clang
 | `cdtx4-20261007-134359.txt` | variants of the AVX2 CDT lookup (`tools/perf/cdtx4_variants.c`) |
 | `ecd-20261211-110100.txt` | signing iterations per signature, norm factor, and encoding acceptance p_ecd behind M = 6.05 (App. D.1; `tools/perf/bench_ecd.sh`, `ecd_count.c`; 1000 keys x 1000 signatures) |
 
-The logs were produced by an earlier version of the scripts in the repository in which the work was done; the commit hashes in them are from that repository. There, `229ef76` holds the two baselines, `f8cc3d1` the reference v1.1.2 and the AVX2 release aligned with it (here: `baselines/haetae-1.1.2-ref`, and `baselines/haetae-avx2-2024-07-04` with `tools/perf/avx2-aligned.diff`), `69cb739` the `ref/` and `avx2/` of this repository, apart from one comment in each `params.h`, and `5325fb8` exactly the `ref/` and `avx2/` of this repository. The log `ecd-20261211-110100.txt` was measured separately. Note that the 6.141 hyperball samples per signature of HAETAE-120 in `components-20261008-115612.txt` do not contradict M = 6.05: M bounds the expected number, and 6.141 is a sample mean over only 10^4 signatures for the timing breakdown (standard error about 0.06), whereas `ecd-20261211-110100.txt` measures 6.02 over 10^6 signatures.
+The logs were produced in the repository in which the work was done, with an earlier version of the scripts; the commit hashes in the logs refer to that repository:
 
-Valgrind reports nothing except in one build, which `SUMMARY.txt` therefore lists as failed: clang at `-Os` compiles the function `minmax` of the singular-value computation, unchanged from v1.1.2, to a branch on the sign. The default builds use `-O3`. In `03-constant-time.txt`, the first part lists the conditional branches of the compiled scalar CDT lookup; a branch "not on a loop counter" compares a table pointer with its end and does not depend on the input. The verdict is the Valgrind part.
+- `229ef76`: the reference v1.1.2 and the AVX2 release of 2024-07-04, unmodified;
+- `f8cc3d1`: the same, with the AVX2 release aligned with v1.1.2 (here: `baselines/haetae-1.1.2-ref`, and `baselines/haetae-avx2-2024-07-04` with `tools/perf/avx2-aligned.diff`);
+- `69cb739`: the `ref/` and `avx2/` of this repository, apart from one comment in each `params.h`;
+- `5325fb8`: exactly the `ref/` and `avx2/` of this repository.
+
+The log `ecd-20261211-110100.txt` was measured separately.
+The 6.141 hyperball samples per signature of HAETAE-120 (mode2) in `components-20261008-115612.txt` do not contradict M = 6.05: M bounds the expected number, and 6.141 is a sample mean over only 10^4 signatures for the timing breakdown (standard error about 0.06), whereas `ecd-20261211-110100.txt` measures 6.02 over 10^6 signatures.
+
+Valgrind reports nothing except in one build, which `SUMMARY.txt` therefore lists as failed: clang at `-Os` compiles the function `minmax` of the singular-value computation, unchanged from v1.1.2, to a branch on the sign. The default builds use `-O3`. In `03-constant-time.txt`, the first part lists the conditional branches of the compiled scalar CDT lookup; the branches that the log reports as "not on a loop counter" compare a table pointer with its end and do not depend on the input. Constant time is decided by the Valgrind part of the log.
 
 ## Use of language models
 
